@@ -1,5 +1,8 @@
 .venv/
 .env
 __pycache__/
-experiments/results/*.tmp
+*.pyc
+.pytest_cache/
+.idea/
+.vscode/
 *.log

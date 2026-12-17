@@ -14,7 +14,7 @@ services:
       retries: 10
 
   temporal:
-    image: temporalio/auto-setup:1.29.3   # зафиксируйте версию
+    image: temporalio/auto-setup:1.29.3 
     depends_on:
       postgres: {condition: service_healthy}
     environment:

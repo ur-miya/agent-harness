@@ -1,0 +1,12 @@
+fastapi==0.168.2
+httpx==0.29.0
+matplotlib==3.11.2
+openai==3.72.0
+pandas==3.1.2
+psycopg==3.3.10
+pydantic==2.14.4
+pytest==9.2.0
+pytest-asyncio==1.5.0
+structlog==26.1.0
+temporalio==1.38.0
+uvicorn==0.58.0
