@@ -1,109 +1,127 @@
-job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,scenario,downtime_s,seed,repeat,temporal_status,gap_step,attempt_gaps_s,detail
-exp-gap_control-fc07b312,SUCCEEDED,,22.701,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,101,1,,,,
-exp-kill_between_steps-3b71539e,SUCCEEDED,,33.115,4,0,0,0,0,1,1,0,0,536,4.271,kill_between_steps,8.0,101,1,,,,
-exp-llm_control-885b6ff9,SUCCEEDED,,13.652,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,101,1,,,,
-exp-kill_llm_short_downtime-d14a4398,SUCCEEDED,,30.718,5,1,1,0,0,1,1,0,222,542,10.31,kill_llm_short_downtime,2.0,101,1,,,,
-exp-kill_llm_long_downtime-95ef58fc,SUCCEEDED,,38.246,5,1,1,0,0,1,1,0,222,541,0.063,kill_llm_long_downtime,20.0,101,1,,,,
-exp-lost_ack_1-2a9b3510,SUCCEEDED,,3.224,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,101,1,COMPLETED,publish_report,[1.51],
-exp-lost_ack_2-fa45f219,SUCCEEDED,,5.708,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,101,1,COMPLETED,publish_report,"[1.46, 2.47]",
-exp-lost_ack_4-ccc4a154,SUCCEEDED,,18.867,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,101,1,COMPLETED,publish_report,"[1.47, 2.45, 4.49, 8.64]",
-exp-lost_ack_5-39965c73,FAILED,retries_exhausted,19.234,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,101,1,COMPLETED,publish_report,"[1.48, 2.49, 4.65, 8.64]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-3dd3af4f,SUCCEEDED,,33.703,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,101,1,COMPLETED,fetch_documents,"[1.32, 2.43, 4.4]",
-exp-retries_exhausted-a7673b11,FAILED,retries_exhausted,8.728,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,101,1,COMPLETED,fetch_documents,"[1.35, 2.36, 4.43]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-256d4a2f,FAILED,permanent_error,0.944,2,0,0,0,0,0,0,0,0,0,,permanent_error,,101,1,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-01c23eb4,SUCCEEDED,,23.049,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,202,1,,,,
-exp-kill_between_steps-5008fa3f,SUCCEEDED,,32.619,4,0,0,0,0,1,1,0,0,536,3.966,kill_between_steps,8.0,202,1,,,,
-exp-llm_control-a9aa76a7,SUCCEEDED,,13.566,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,202,1,,,,
-exp-kill_llm_short_downtime-902fce3d,SUCCEEDED,,30.322,5,1,1,0,0,1,1,0,222,542,10.279,kill_llm_short_downtime,2.0,202,1,,,,
-exp-kill_llm_long_downtime-572edb05,SUCCEEDED,,38.398,5,1,1,0,0,1,1,0,222,541,0.063,kill_llm_long_downtime,20.0,202,1,,,,
-exp-lost_ack_1-99377f8f,SUCCEEDED,,3.257,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,202,1,COMPLETED,publish_report,[1.49],
-exp-lost_ack_2-7592f57d,SUCCEEDED,,5.682,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,202,1,COMPLETED,publish_report,"[1.45, 2.47]",
-exp-lost_ack_4-71965228,SUCCEEDED,,18.973,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,202,1,COMPLETED,publish_report,"[1.49, 2.45, 4.5, 8.62]",
-exp-lost_ack_5-b7018663,FAILED,retries_exhausted,19.162,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,202,1,COMPLETED,publish_report,"[1.49, 2.58, 4.56, 8.58]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-fcbe53ae,SUCCEEDED,,33.93,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,202,1,COMPLETED,fetch_documents,"[1.44, 2.42, 4.38]",
-exp-retries_exhausted-5aa1d944,FAILED,retries_exhausted,8.657,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,202,1,COMPLETED,fetch_documents,"[1.4, 2.39, 4.38]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-51cb8796,FAILED,permanent_error,0.964,2,0,0,0,0,0,0,0,0,0,,permanent_error,,202,1,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-7359abf3,SUCCEEDED,,23.225,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,303,1,,,,
-exp-kill_between_steps-10bea4e4,SUCCEEDED,,33.087,4,0,0,0,0,1,1,0,0,536,3.981,kill_between_steps,8.0,303,1,,,,
-exp-llm_control-48b18762,SUCCEEDED,,13.704,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,303,1,,,,
-exp-kill_llm_short_downtime-0fef5629,SUCCEEDED,,30.923,5,1,1,0,0,1,1,0,222,542,10.369,kill_llm_short_downtime,2.0,303,1,,,,
-exp-kill_llm_long_downtime-eab1c991,SUCCEEDED,,38.989,5,1,1,0,0,1,1,0,222,541,0.062,kill_llm_long_downtime,20.0,303,1,,,,
-exp-lost_ack_1-44be79d6,SUCCEEDED,,3.252,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,303,1,COMPLETED,publish_report,[1.49],
-exp-lost_ack_2-ec0da22c,SUCCEEDED,,5.768,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,303,1,COMPLETED,publish_report,"[1.46, 2.48]",
-exp-lost_ack_4-e2434cdb,SUCCEEDED,,18.842,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,303,1,COMPLETED,publish_report,"[1.46, 2.46, 4.49, 8.57]",
-exp-lost_ack_5-9c183df6,FAILED,retries_exhausted,19.148,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,303,1,COMPLETED,publish_report,"[1.51, 2.47, 4.46, 8.5]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-141ae976,SUCCEEDED,,33.987,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,303,1,COMPLETED,fetch_documents,"[1.4, 2.43, 4.36]",
-exp-retries_exhausted-66cbdd81,FAILED,retries_exhausted,8.618,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,303,1,COMPLETED,fetch_documents,"[1.38, 2.31, 4.44]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-35a15805,FAILED,permanent_error,0.876,2,0,0,0,0,0,0,0,0,0,,permanent_error,,303,1,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-1b760c9b,SUCCEEDED,,22.81,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,101,2,,,,
-exp-kill_between_steps-3ee94eed,SUCCEEDED,,32.887,4,0,0,0,0,1,1,0,0,536,3.935,kill_between_steps,8.0,101,2,,,,
-exp-llm_control-2ae58a7d,SUCCEEDED,,14.112,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,101,2,,,,
-exp-kill_llm_short_downtime-9b182acf,SUCCEEDED,,30.274,5,1,1,0,0,1,1,0,222,542,10.518,kill_llm_short_downtime,2.0,101,2,,,,
-exp-kill_llm_long_downtime-9c03a80c,SUCCEEDED,,38.582,5,1,1,0,0,1,1,0,222,541,0.059,kill_llm_long_downtime,20.0,101,2,,,,
-exp-lost_ack_1-957dc8e2,SUCCEEDED,,3.331,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,101,2,COMPLETED,publish_report,[1.5],
-exp-lost_ack_2-966d9faa,SUCCEEDED,,5.704,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,101,2,COMPLETED,publish_report,"[1.45, 2.45]",
-exp-lost_ack_4-f776fb17,SUCCEEDED,,18.586,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,101,2,COMPLETED,publish_report,"[1.44, 2.46, 4.48, 8.47]",
-exp-lost_ack_5-743acab3,FAILED,retries_exhausted,18.83,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,101,2,COMPLETED,publish_report,"[1.47, 2.46, 4.49, 8.55]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-cea043b1,SUCCEEDED,,33.617,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,101,2,COMPLETED,fetch_documents,"[1.41, 2.39, 4.44]",
-exp-retries_exhausted-d28197b9,FAILED,retries_exhausted,8.537,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,101,2,COMPLETED,fetch_documents,"[1.34, 2.34, 4.35]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-1ee49897,FAILED,permanent_error,0.989,2,0,0,0,0,0,0,0,0,0,,permanent_error,,101,2,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-e2220184,SUCCEEDED,,22.843,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,202,2,,,,
-exp-kill_between_steps-b0d4c695,SUCCEEDED,,33.123,4,0,0,0,0,1,1,0,0,536,4.052,kill_between_steps,8.0,202,2,,,,
-exp-llm_control-65545fcf,SUCCEEDED,,13.75,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,202,2,,,,
-exp-kill_llm_short_downtime-92b839a3,SUCCEEDED,,30.413,5,1,1,0,0,1,1,0,222,542,10.188,kill_llm_short_downtime,2.0,202,2,,,,
-exp-kill_llm_long_downtime-94615272,SUCCEEDED,,38.147,5,1,1,0,0,1,1,0,222,541,0.061,kill_llm_long_downtime,20.0,202,2,,,,
-exp-lost_ack_1-d904c54a,SUCCEEDED,,3.184,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,202,2,COMPLETED,publish_report,[1.48],
-exp-lost_ack_2-e4419598,SUCCEEDED,,5.766,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,202,2,COMPLETED,publish_report,"[1.48, 2.53]",
-exp-lost_ack_4-1ae50e37,SUCCEEDED,,18.857,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,202,2,COMPLETED,publish_report,"[1.47, 2.49, 4.49, 8.56]",
-exp-lost_ack_5-b014e901,FAILED,retries_exhausted,19.473,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,202,2,COMPLETED,publish_report,"[1.56, 2.63, 4.64, 8.54]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-5d909235,SUCCEEDED,,33.809,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,202,2,COMPLETED,fetch_documents,"[1.35, 2.41, 4.4]",
-exp-retries_exhausted-5383d47a,FAILED,retries_exhausted,8.621,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,202,2,COMPLETED,fetch_documents,"[1.41, 2.38, 4.33]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-8cf5e5d7,FAILED,permanent_error,1.035,2,0,0,0,0,0,0,0,0,0,,permanent_error,,202,2,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-3961ea7b,SUCCEEDED,,23.187,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,303,2,,,,
-exp-kill_between_steps-3fc34165,SUCCEEDED,,32.466,4,0,0,0,0,1,1,0,0,536,4.045,kill_between_steps,8.0,303,2,,,,
-exp-llm_control-73255c30,SUCCEEDED,,13.496,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,303,2,,,,
-exp-kill_llm_short_downtime-75881d08,SUCCEEDED,,31.023,5,1,1,0,0,1,1,0,222,542,10.194,kill_llm_short_downtime,2.0,303,2,,,,
-exp-kill_llm_long_downtime-63dcf76a,SUCCEEDED,,38.093,5,1,1,0,0,1,1,0,222,541,0.064,kill_llm_long_downtime,20.0,303,2,,,,
-exp-lost_ack_1-9a403f55,SUCCEEDED,,3.304,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,303,2,COMPLETED,publish_report,[1.48],
-exp-lost_ack_2-0ee4de1c,SUCCEEDED,,5.804,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,303,2,COMPLETED,publish_report,"[1.49, 2.45]",
-exp-lost_ack_4-06856ccc,SUCCEEDED,,18.855,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,303,2,COMPLETED,publish_report,"[1.46, 2.46, 4.49, 8.5]",
-exp-lost_ack_5-19debeb7,FAILED,retries_exhausted,19.133,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,303,2,COMPLETED,publish_report,"[1.55, 2.5, 4.55, 8.51]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-ed8f35d2,SUCCEEDED,,33.759,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,303,2,COMPLETED,fetch_documents,"[1.37, 2.35, 4.36]",
-exp-retries_exhausted-0f03a273,FAILED,retries_exhausted,8.635,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,303,2,COMPLETED,fetch_documents,"[1.35, 2.44, 4.37]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-7d1910e1,FAILED,permanent_error,0.972,2,0,0,0,0,0,0,0,0,0,,permanent_error,,303,2,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-0e23e767,SUCCEEDED,,22.993,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,101,3,,,,
-exp-kill_between_steps-c07fe623,SUCCEEDED,,32.696,4,0,0,0,0,1,1,0,0,536,3.981,kill_between_steps,8.0,101,3,,,,
-exp-llm_control-de9c5c28,SUCCEEDED,,13.433,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,101,3,,,,
-exp-kill_llm_short_downtime-d9d0ca27,SUCCEEDED,,30.762,5,1,1,0,0,1,1,0,222,542,10.301,kill_llm_short_downtime,2.0,101,3,,,,
-exp-kill_llm_long_downtime-450c9300,SUCCEEDED,,38.83,5,1,1,0,0,1,1,0,222,541,0.06,kill_llm_long_downtime,20.0,101,3,,,,
-exp-lost_ack_1-cbf5dcdb,SUCCEEDED,,3.3,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,101,3,COMPLETED,publish_report,[1.49],
-exp-lost_ack_2-ce873745,SUCCEEDED,,5.66,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,101,3,COMPLETED,publish_report,"[1.46, 2.45]",
-exp-lost_ack_4-b0cfbc71,SUCCEEDED,,18.9,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,101,3,COMPLETED,publish_report,"[1.48, 2.47, 4.51, 8.54]",
-exp-lost_ack_5-ccd54f4a,FAILED,retries_exhausted,19.462,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,101,3,COMPLETED,publish_report,"[1.52, 2.62, 4.56, 8.63]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-d7dfc060,SUCCEEDED,,33.771,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,101,3,COMPLETED,fetch_documents,"[1.41, 2.45, 4.36]",
-exp-retries_exhausted-253b98f9,FAILED,retries_exhausted,8.757,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,101,3,COMPLETED,fetch_documents,"[1.39, 2.45, 4.44]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-61d3bbf0,FAILED,permanent_error,0.889,2,0,0,0,0,0,0,0,0,0,,permanent_error,,101,3,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-c10067d5,SUCCEEDED,,22.998,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,202,3,,,,
-exp-kill_between_steps-70608609,SUCCEEDED,,32.816,4,0,0,0,0,1,1,0,0,536,4.052,kill_between_steps,8.0,202,3,,,,
-exp-llm_control-29d87a33,SUCCEEDED,,13.75,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,202,3,,,,
-exp-kill_llm_short_downtime-f6421308,SUCCEEDED,,30.655,5,1,1,0,0,1,1,0,222,542,10.413,kill_llm_short_downtime,2.0,202,3,,,,
-exp-kill_llm_long_downtime-784b4c8b,SUCCEEDED,,38.706,5,1,1,0,0,1,1,0,222,541,0.103,kill_llm_long_downtime,20.0,202,3,,,,
-exp-lost_ack_1-40320fdc,SUCCEEDED,,3.284,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,202,3,COMPLETED,publish_report,[1.53],
-exp-lost_ack_2-44e3f9b6,SUCCEEDED,,5.638,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,202,3,COMPLETED,publish_report,"[1.46, 2.47]",
-exp-lost_ack_4-af03447e,SUCCEEDED,,19.069,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,202,3,COMPLETED,publish_report,"[1.47, 2.48, 4.55, 8.55]",
-exp-lost_ack_5-59c66dd3,FAILED,retries_exhausted,19.345,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,202,3,COMPLETED,publish_report,"[1.56, 2.6, 4.63, 8.62]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-1241cf2e,SUCCEEDED,,33.625,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,202,3,COMPLETED,fetch_documents,"[1.34, 2.33, 4.34]",
-exp-retries_exhausted-edc49a4a,FAILED,retries_exhausted,8.664,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,202,3,COMPLETED,fetch_documents,"[1.41, 2.37, 4.41]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-5a780725,FAILED,permanent_error,0.912,2,0,0,0,0,0,0,0,0,0,,permanent_error,,202,3,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
-exp-gap_control-8f324e9c,SUCCEEDED,,22.923,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0,303,3,,,,
-exp-kill_between_steps-78424d6d,SUCCEEDED,,33.039,4,0,0,0,0,1,1,0,0,536,3.924,kill_between_steps,8.0,303,3,,,,
-exp-llm_control-71511a4b,SUCCEEDED,,13.665,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0,303,3,,,,
-exp-kill_llm_short_downtime-462102a4,SUCCEEDED,,30.759,5,1,1,0,0,1,1,0,222,542,10.444,kill_llm_short_downtime,2.0,303,3,,,,
-exp-kill_llm_long_downtime-61aba3ac,SUCCEEDED,,38.39,5,1,1,0,0,1,1,0,222,541,0.062,kill_llm_long_downtime,20.0,303,3,,,,
-exp-lost_ack_1-489a3422,SUCCEEDED,,3.284,5,0,0,0,1,1,2,0,0,526,,lost_ack_1,,303,3,COMPLETED,publish_report,[1.49],
-exp-lost_ack_2-141b65e1,SUCCEEDED,,5.664,6,0,0,0,2,1,3,0,0,526,,lost_ack_2,,303,3,COMPLETED,publish_report,"[1.47, 2.49]",
-exp-lost_ack_4-e40fda9f,SUCCEEDED,,18.849,8,0,0,0,4,1,5,0,0,526,,lost_ack_4,,303,3,COMPLETED,publish_report,"[1.47, 2.47, 4.5, 8.54]",
-exp-lost_ack_5-b9f36b29,FAILED,retries_exhausted,19.112,8,0,0,0,4,1,5,0,0,526,,lost_ack_5,,303,3,COMPLETED,publish_report,"[1.55, 2.57, 4.52, 8.48]",publish_report: TransientError: publisher returned 503
-exp-transient_recovers-1ee37514,SUCCEEDED,,33.791,16,0,6,3,3,1,1,0,1608,536,,transient_recovers,,303,3,COMPLETED,fetch_documents,"[1.39, 2.38, 4.42]",
-exp-retries_exhausted-6f818b8b,FAILED,retries_exhausted,8.661,4,0,0,3,0,0,0,0,0,0,,retries_exhausted,,303,3,COMPLETED,fetch_documents,"[1.4, 2.42, 4.38]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
-exp-permanent_error-f5324973,FAILED,permanent_error,1.064,2,0,0,0,0,0,0,0,0,0,,permanent_error,,303,3,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,reconciled,scenario,downtime_s,seed,repeat,temporal_status,gap_step,attempt_gaps_s,detail
+exp-gap_control-5b64c4df,SUCCEEDED,,23.238,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,101,1,,,,
+exp-kill_between_steps-1a9ce45c,SUCCEEDED,,32.683,4,0,0,0,0,1,1,0,0,536,3.957,False,kill_between_steps,8.0,101,1,,,,
+exp-llm_control-50ace4d2,SUCCEEDED,,13.664,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,101,1,,,,
+exp-kill_llm_short_downtime-fa5383e8,SUCCEEDED,,30.469,5,1,1,0,0,1,1,0,222,542,10.401,False,kill_llm_short_downtime,2.0,101,1,,,,
+exp-kill_llm_long_downtime-1561967a,SUCCEEDED,,38.719,5,1,1,0,0,1,1,0,222,541,0.064,False,kill_llm_long_downtime,20.0,101,1,,,,
+exp-lost_ack_1-301a81d9,SUCCEEDED,,3.256,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,101,1,COMPLETED,publish_report,[1.49],
+exp-lost_ack_2-d400ca87,SUCCEEDED,,5.644,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,101,1,COMPLETED,publish_report,"[1.46, 2.47]",
+exp-lost_ack_4-eefc7b66,SUCCEEDED,,18.911,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,101,1,COMPLETED,publish_report,"[1.49, 2.48, 4.5, 8.56]",
+exp-lost_ack_5-bcb0ae04,SUCCEEDED,,19.558,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,101,1,COMPLETED,publish_report,"[1.49, 2.48, 4.46, 8.56]",
+exp-transient_recovers-3e5a69ec,SUCCEEDED,,33.847,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,101,1,COMPLETED,fetch_documents,"[1.42, 2.38, 4.35]",
+exp-retries_exhausted-0cbb59a7,FAILED,retries_exhausted,8.535,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,101,1,COMPLETED,fetch_documents,"[1.36, 2.35, 4.33]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-7c2dbe47,FAILED,permanent_error,0.864,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,101,1,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-72d25790,FAILED,retries_exhausted,17.31,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,101,1,COMPLETED,publish_report,"[1.06, 2.05, 4.08, 8.11]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-fb28f18c,FAILED,publication_outcome_unknown,22.308,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,101,1,COMPLETED,publish_report,"[1.48, 2.52, 4.59, 8.56]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-b5547f3d,SUCCEEDED,,22.798,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,202,1,,,,
+exp-kill_between_steps-a8d6bd54,SUCCEEDED,,32.546,4,0,0,0,0,1,1,0,0,536,3.891,False,kill_between_steps,8.0,202,1,,,,
+exp-llm_control-161ae79e,SUCCEEDED,,13.845,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,202,1,,,,
+exp-kill_llm_short_downtime-64f02c68,SUCCEEDED,,30.783,5,1,1,0,0,1,1,0,222,542,10.313,False,kill_llm_short_downtime,2.0,202,1,,,,
+exp-kill_llm_long_downtime-27827baf,SUCCEEDED,,38.236,5,1,1,0,0,1,1,0,222,541,0.065,False,kill_llm_long_downtime,20.0,202,1,,,,
+exp-lost_ack_1-2b9dcc97,SUCCEEDED,,3.184,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,202,1,COMPLETED,publish_report,[1.49],
+exp-lost_ack_2-f6fa57e3,SUCCEEDED,,5.656,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,202,1,COMPLETED,publish_report,"[1.48, 2.46]",
+exp-lost_ack_4-5cfd5e57,SUCCEEDED,,18.846,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,202,1,COMPLETED,publish_report,"[1.46, 2.45, 4.46, 8.49]",
+exp-lost_ack_5-899f83f5,SUCCEEDED,,19.421,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,202,1,COMPLETED,publish_report,"[1.48, 2.48, 4.49, 8.55]",
+exp-transient_recovers-f6f57e1a,SUCCEEDED,,33.891,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,202,1,COMPLETED,fetch_documents,"[1.38, 2.35, 4.35]",
+exp-retries_exhausted-838f2d57,FAILED,retries_exhausted,8.681,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,202,1,COMPLETED,fetch_documents,"[1.43, 2.4, 4.42]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-4d1a80dc,FAILED,permanent_error,0.972,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,202,1,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-1500ae77,FAILED,retries_exhausted,17.161,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,202,1,COMPLETED,publish_report,"[1.06, 2.05, 4.06, 8.07]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-3c4976dd,FAILED,publication_outcome_unknown,22.17,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,202,1,COMPLETED,publish_report,"[1.46, 2.47, 4.48, 8.54]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-248f3f69,SUCCEEDED,,22.702,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,303,1,,,,
+exp-kill_between_steps-3362ac49,SUCCEEDED,,33.206,4,0,0,0,0,1,1,0,0,536,4.011,False,kill_between_steps,8.0,303,1,,,,
+exp-llm_control-2aa02866,SUCCEEDED,,13.755,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,303,1,,,,
+exp-kill_llm_short_downtime-cedfbab1,SUCCEEDED,,30.875,5,1,1,0,0,1,1,0,222,542,10.389,False,kill_llm_short_downtime,2.0,303,1,,,,
+exp-kill_llm_long_downtime-3f15fe6c,SUCCEEDED,,38.222,5,1,1,0,0,1,1,0,222,541,0.06,False,kill_llm_long_downtime,20.0,303,1,,,,
+exp-lost_ack_1-15aede0f,SUCCEEDED,,3.269,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,303,1,COMPLETED,publish_report,[1.51],
+exp-lost_ack_2-58b2f68a,SUCCEEDED,,5.746,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,303,1,COMPLETED,publish_report,"[1.47, 2.45]",
+exp-lost_ack_4-fead5ed0,SUCCEEDED,,18.929,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,303,1,COMPLETED,publish_report,"[1.47, 2.46, 4.5, 8.59]",
+exp-lost_ack_5-9e7862c1,SUCCEEDED,,19.602,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,303,1,COMPLETED,publish_report,"[1.48, 2.49, 4.53, 8.58]",
+exp-transient_recovers-44a6bc8d,SUCCEEDED,,33.699,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,303,1,COMPLETED,fetch_documents,"[1.33, 2.39, 4.41]",
+exp-retries_exhausted-48b288a8,FAILED,retries_exhausted,8.568,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,303,1,COMPLETED,fetch_documents,"[1.34, 2.32, 4.41]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-3ed27185,FAILED,permanent_error,0.904,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,303,1,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-fd1df2c1,FAILED,retries_exhausted,17.074,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,303,1,COMPLETED,publish_report,"[1.04, 2.05, 4.09, 8.08]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-2066541d,FAILED,publication_outcome_unknown,22.031,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,303,1,COMPLETED,publish_report,"[1.47, 2.46, 4.49, 8.56]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-c82e0924,SUCCEEDED,,22.714,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,101,2,,,,
+exp-kill_between_steps-cbb75762,SUCCEEDED,,32.93,4,0,0,0,0,1,1,0,0,536,4.034,False,kill_between_steps,8.0,101,2,,,,
+exp-llm_control-a8b4cb91,SUCCEEDED,,13.549,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,101,2,,,,
+exp-kill_llm_short_downtime-b01b17d1,SUCCEEDED,,30.556,5,1,1,0,0,1,1,0,222,542,10.322,False,kill_llm_short_downtime,2.0,101,2,,,,
+exp-kill_llm_long_downtime-efe4bb88,SUCCEEDED,,38.169,5,1,1,0,0,1,1,0,222,541,0.063,False,kill_llm_long_downtime,20.0,101,2,,,,
+exp-lost_ack_1-32ed88c8,SUCCEEDED,,3.228,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,101,2,COMPLETED,publish_report,[1.49],
+exp-lost_ack_2-6f174a07,SUCCEEDED,,5.732,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,101,2,COMPLETED,publish_report,"[1.47, 2.45]",
+exp-lost_ack_4-39cc43b7,SUCCEEDED,,18.711,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,101,2,COMPLETED,publish_report,"[1.45, 2.46, 4.48, 8.53]",
+exp-lost_ack_5-ce5b7d79,SUCCEEDED,,19.625,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,101,2,COMPLETED,publish_report,"[1.46, 2.45, 4.5, 8.56]",
+exp-transient_recovers-9f52d3a9,SUCCEEDED,,33.903,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,101,2,COMPLETED,fetch_documents,"[1.4, 2.34, 4.36]",
+exp-retries_exhausted-0cbbdff7,FAILED,retries_exhausted,8.625,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,101,2,COMPLETED,fetch_documents,"[1.34, 2.34, 4.4]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-8ed30b80,FAILED,permanent_error,1.012,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,101,2,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-3e95afa9,FAILED,retries_exhausted,17.143,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,101,2,COMPLETED,publish_report,"[1.06, 2.06, 4.09, 8.08]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-6dd1a8d4,FAILED,publication_outcome_unknown,22.177,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,101,2,COMPLETED,publish_report,"[1.47, 2.45, 4.49, 8.5]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-6beed689,SUCCEEDED,,22.886,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,202,2,,,,
+exp-kill_between_steps-345cf639,SUCCEEDED,,32.842,4,0,0,0,0,1,1,0,0,536,4.044,False,kill_between_steps,8.0,202,2,,,,
+exp-llm_control-f9f3ae18,SUCCEEDED,,13.612,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,202,2,,,,
+exp-kill_llm_short_downtime-927c9003,SUCCEEDED,,30.586,5,1,1,0,0,1,1,0,222,542,10.419,False,kill_llm_short_downtime,2.0,202,2,,,,
+exp-kill_llm_long_downtime-ac18ef0e,SUCCEEDED,,38.447,5,1,1,0,0,1,1,0,222,541,0.063,False,kill_llm_long_downtime,20.0,202,2,,,,
+exp-lost_ack_1-a36ecfd4,SUCCEEDED,,3.268,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,202,2,COMPLETED,publish_report,[1.47],
+exp-lost_ack_2-6d52762f,SUCCEEDED,,5.716,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,202,2,COMPLETED,publish_report,"[1.47, 2.48]",
+exp-lost_ack_4-e7c06482,SUCCEEDED,,18.748,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,202,2,COMPLETED,publish_report,"[1.48, 2.46, 4.49, 8.52]",
+exp-lost_ack_5-803af624,SUCCEEDED,,19.821,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,202,2,COMPLETED,publish_report,"[1.48, 2.48, 4.51, 8.68]",
+exp-transient_recovers-52ba5227,SUCCEEDED,,33.853,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,202,2,COMPLETED,fetch_documents,"[1.37, 2.43, 4.42]",
+exp-retries_exhausted-c4f9ac71,FAILED,retries_exhausted,8.652,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,202,2,COMPLETED,fetch_documents,"[1.38, 2.39, 4.38]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-c57e19b7,FAILED,permanent_error,0.983,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,202,2,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-e3b9158c,FAILED,retries_exhausted,17.249,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,202,2,COMPLETED,publish_report,"[1.05, 2.07, 4.08, 8.08]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-652a92a2,FAILED,publication_outcome_unknown,22.314,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,202,2,COMPLETED,publish_report,"[1.48, 2.47, 4.55, 8.54]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-69766ef2,SUCCEEDED,,23.034,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,303,2,,,,
+exp-kill_between_steps-ec4e6132,SUCCEEDED,,32.614,4,0,0,0,0,1,1,0,0,536,3.771,False,kill_between_steps,8.0,303,2,,,,
+exp-llm_control-80294d5c,SUCCEEDED,,14.006,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,303,2,,,,
+exp-kill_llm_short_downtime-2494258e,SUCCEEDED,,30.479,5,1,1,0,0,1,1,0,222,542,10.306,False,kill_llm_short_downtime,2.0,303,2,,,,
+exp-kill_llm_long_downtime-83a7c935,SUCCEEDED,,38.271,5,1,1,0,0,1,1,0,222,541,0.064,False,kill_llm_long_downtime,20.0,303,2,,,,
+exp-lost_ack_1-d387c6e4,SUCCEEDED,,3.268,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,303,2,COMPLETED,publish_report,[1.5],
+exp-lost_ack_2-ed4837e1,SUCCEEDED,,5.72,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,303,2,COMPLETED,publish_report,"[1.47, 2.5]",
+exp-lost_ack_4-074c975c,SUCCEEDED,,18.807,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,303,2,COMPLETED,publish_report,"[1.46, 2.51, 4.53, 8.53]",
+exp-lost_ack_5-e0404258,SUCCEEDED,,19.446,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,303,2,COMPLETED,publish_report,"[1.5, 2.46, 4.49, 8.49]",
+exp-transient_recovers-ff62736c,SUCCEEDED,,33.806,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,303,2,COMPLETED,fetch_documents,"[1.36, 2.38, 4.38]",
+exp-retries_exhausted-8a68a259,FAILED,retries_exhausted,8.417,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,303,2,COMPLETED,fetch_documents,"[1.29, 2.33, 4.33]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-19b84e21,FAILED,permanent_error,0.939,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,303,2,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-b611d342,FAILED,retries_exhausted,17.292,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,303,2,COMPLETED,publish_report,"[1.06, 2.08, 4.08, 8.08]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-c526a6f3,FAILED,publication_outcome_unknown,22.306,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,303,2,COMPLETED,publish_report,"[1.48, 2.46, 4.5, 8.6]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-3f2d3def,SUCCEEDED,,23.06,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,101,3,,,,
+exp-kill_between_steps-d5bc6096,SUCCEEDED,,32.75,4,0,0,0,0,1,1,0,0,536,4.128,False,kill_between_steps,8.0,101,3,,,,
+exp-llm_control-9683b09c,SUCCEEDED,,13.661,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,101,3,,,,
+exp-kill_llm_short_downtime-d325d69c,SUCCEEDED,,30.846,5,1,1,0,0,1,1,0,222,542,10.294,False,kill_llm_short_downtime,2.0,101,3,,,,
+exp-kill_llm_long_downtime-05867c5b,SUCCEEDED,,38.617,5,1,1,0,0,1,1,0,222,541,0.061,False,kill_llm_long_downtime,20.0,101,3,,,,
+exp-lost_ack_1-39304843,SUCCEEDED,,3.292,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,101,3,COMPLETED,publish_report,[1.49],
+exp-lost_ack_2-f465bb67,SUCCEEDED,,5.732,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,101,3,COMPLETED,publish_report,"[1.45, 2.47]",
+exp-lost_ack_4-22393327,SUCCEEDED,,18.694,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,101,3,COMPLETED,publish_report,"[1.47, 2.47, 4.46, 8.5]",
+exp-lost_ack_5-9631c5ef,SUCCEEDED,,19.468,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,101,3,COMPLETED,publish_report,"[1.45, 2.45, 4.48, 8.6]",
+exp-transient_recovers-18db93a3,SUCCEEDED,,33.7,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,101,3,COMPLETED,fetch_documents,"[1.35, 2.37, 4.43]",
+exp-retries_exhausted-97e13471,FAILED,retries_exhausted,8.62,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,101,3,COMPLETED,fetch_documents,"[1.35, 2.38, 4.34]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-b623cd21,FAILED,permanent_error,0.846,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,101,3,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-3121060e,FAILED,retries_exhausted,17.349,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,101,3,COMPLETED,publish_report,"[1.05, 2.05, 4.09, 8.11]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-d5d523bf,FAILED,publication_outcome_unknown,22.31,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,101,3,COMPLETED,publish_report,"[1.46, 2.45, 4.49, 8.63]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-c1da2350,SUCCEEDED,,22.683,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,202,3,,,,
+exp-kill_between_steps-3140b293,SUCCEEDED,,32.918,4,0,0,0,0,1,1,0,0,536,4.073,False,kill_between_steps,8.0,202,3,,,,
+exp-llm_control-a3186c12,SUCCEEDED,,13.718,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,202,3,,,,
+exp-kill_llm_short_downtime-5a7b9357,SUCCEEDED,,30.579,5,1,1,0,0,1,1,0,222,542,10.438,False,kill_llm_short_downtime,2.0,202,3,,,,
+exp-kill_llm_long_downtime-4fa6dd36,SUCCEEDED,,38.59,5,1,1,0,0,1,1,0,222,541,0.104,False,kill_llm_long_downtime,20.0,202,3,,,,
+exp-lost_ack_1-85198297,SUCCEEDED,,3.331,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,202,3,COMPLETED,publish_report,[1.52],
+exp-lost_ack_2-630ce205,SUCCEEDED,,5.792,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,202,3,COMPLETED,publish_report,"[1.47, 2.46]",
+exp-lost_ack_4-c6e3edc9,SUCCEEDED,,18.685,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,202,3,COMPLETED,publish_report,"[1.46, 2.46, 4.49, 8.56]",
+exp-lost_ack_5-50fe2d0d,SUCCEEDED,,19.507,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,202,3,COMPLETED,publish_report,"[1.47, 2.48, 4.53, 8.52]",
+exp-transient_recovers-b9039490,SUCCEEDED,,33.894,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,202,3,COMPLETED,fetch_documents,"[1.36, 2.31, 4.36]",
+exp-retries_exhausted-c8a94e64,FAILED,retries_exhausted,8.516,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,202,3,COMPLETED,fetch_documents,"[1.34, 2.33, 4.35]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-6ea1fae8,FAILED,permanent_error,1.049,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,202,3,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-f7860814,FAILED,retries_exhausted,17.409,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,202,3,COMPLETED,publish_report,"[1.05, 2.08, 4.11, 8.12]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-5f456f8a,FAILED,publication_outcome_unknown,22.326,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,202,3,COMPLETED,publish_report,"[1.46, 2.46, 4.5, 8.63]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
+exp-gap_control-57c1eeeb,SUCCEEDED,,22.79,4,0,0,0,0,1,1,0,0,527,,False,gap_control,0.0,303,3,,,,
+exp-kill_between_steps-e0e1ae33,SUCCEEDED,,32.983,4,0,0,0,0,1,1,0,0,536,4.054,False,kill_between_steps,8.0,303,3,,,,
+exp-llm_control-b45c1dbf,SUCCEEDED,,13.935,4,0,0,0,0,1,1,0,0,527,,False,llm_control,0.0,303,3,,,,
+exp-kill_llm_short_downtime-d6635e47,SUCCEEDED,,30.73,5,1,1,0,0,1,1,0,222,542,10.254,False,kill_llm_short_downtime,2.0,303,3,,,,
+exp-kill_llm_long_downtime-b914ab96,SUCCEEDED,,38.119,5,1,1,0,0,1,1,0,222,541,0.062,False,kill_llm_long_downtime,20.0,303,3,,,,
+exp-lost_ack_1-452bd96f,SUCCEEDED,,3.22,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,,303,3,COMPLETED,publish_report,[1.48],
+exp-lost_ack_2-730d74ac,SUCCEEDED,,5.668,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,,303,3,COMPLETED,publish_report,"[1.47, 2.47]",
+exp-lost_ack_4-f664bcac,SUCCEEDED,,18.815,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,,303,3,COMPLETED,publish_report,"[1.45, 2.44, 4.48, 8.55]",
+exp-lost_ack_5-c47f9b99,SUCCEEDED,,19.693,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,,303,3,COMPLETED,publish_report,"[1.47, 2.48, 4.58, 8.7]",
+exp-transient_recovers-d2dd81ab,SUCCEEDED,,33.834,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,,303,3,COMPLETED,fetch_documents,"[1.35, 2.36, 4.34]",
+exp-retries_exhausted-1d8bbaf2,FAILED,retries_exhausted,8.557,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,,303,3,COMPLETED,fetch_documents,"[1.29, 2.34, 4.41]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-cb1dbdd1,FAILED,permanent_error,1.032,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,,303,3,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-72682f71,FAILED,retries_exhausted,17.185,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,,303,3,COMPLETED,publish_report,"[1.05, 2.06, 4.09, 8.08]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-8aa76c91,FAILED,publication_outcome_unknown,22.078,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,,303,3,COMPLETED,publish_report,"[1.46, 2.45, 4.49, 8.54]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure
