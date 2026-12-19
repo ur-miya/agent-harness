@@ -76,3 +76,12 @@ def test_event_json_keeps_wire_format():
 def test_event_outcome_values_match_docs():
     assert {o.value for o in EventOutcome} == {
         "applied", "duplicate", "stale", "not_applicable", "late"}
+
+def test_revision_limit_failure_reason():
+    assert FailureReason.REVISION_LIMIT.value == "revision_limit_exceeded"
+
+def test_deadline_exceeded_reason():
+    assert FailureReason.DEADLINE_EXCEEDED.value == "deadline_exceeded"
+
+def test_cancel_requested_reason():
+    assert FailureReason.CANCEL_REQUESTED.value == "cancel_requested"

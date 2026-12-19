@@ -1,0 +1,10 @@
+scenario,run,job_id,state,reason,waited_for_approval,approve_ack,total_s,stop_s,extract_info_s,generate_draft_s,draft_completion_tok,draft_finish,publications,late_results,cancel_effect,event_latency_s,simulated,ok,error
+real_approve_on_time,1,job-c83d01f23cadd365d24f,SUCCEEDED,,True,applied,9.49,,3.48,4.54,337,stop,1,0,,0.0033,False,True,
+real_approve_on_time,2,job-5d21651aaccf2c4214d8,SUCCEEDED,,True,applied,10.622,,3.95,5.25,379,stop,1,0,,0.0031,False,True,
+real_approve_on_time,3,job-ec0e4ea79fc2ba893c74,SUCCEEDED,,True,applied,9.687,,3.86,4.37,330,stop,1,0,,0.0039,False,True,
+real_auto,1,job-088f1ec6fa4921f69529,SUCCEEDED,,False,,10.649,,3.85,5.45,401,stop,1,0,,,False,True,
+real_auto,2,job-f6429b1569af50ab9f44,SUCCEEDED,,False,,9.616,,3.73,4.62,351,stop,1,0,,,False,True,
+real_auto,3,job-ba5caddecb3351584ff9,SUCCEEDED,,False,,9.79,,3.43,4.93,364,stop,1,0,,,False,True,
+real_cancel_during_llm,1,job-cb386e14d7fd3e17b270,CANCELLED,cancel_requested,False,,4.069,3.491,3.44,,0,,0,1,cancelled,3.263,False,True,
+real_cancel_during_llm,2,job-f48bb3f93f155a99418b,CANCELLED,cancel_requested,False,,3.737,3.17,3.27,,0,,0,1,cancelled,3.0605,False,True,
+real_cancel_during_llm,3,job-e2882cbb6a3f1404a1bc,CANCELLED,cancel_requested,False,,4.663,4.086,4.14,,0,,0,1,cancelled,3.9339,False,True,

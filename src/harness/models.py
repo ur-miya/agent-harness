@@ -37,6 +37,7 @@ class JobLimits(BaseModel):
     max_steps: int = Field(8, ge=1)
     max_llm_calls: int = Field(4, ge=1)
     max_total_tokens: int = Field(20000, ge=1)
+    max_revisions: int = Field(2, ge=0)
 
 class JobCreate(BaseModel):
     tenant_id: str
@@ -85,6 +86,9 @@ class FailureReason(str, Enum):
     STEP_LIMIT = "step_limit_exceeded"
     LLM_CALL_LIMIT = "llm_call_limit_exceeded"
     TOKEN_BUDGET = "token_budget_exceeded"
+    REVISION_LIMIT = "revision_limit_exceeded"
+    DEADLINE_EXCEEDED = "deadline_exceeded"   # reason of the TIMED_OUT state
+    CANCEL_REQUESTED = "cancel_requested"   # reason of the CANCELLED state
     RETRIES_EXHAUSTED = "retries_exhausted"
     PERMANENT_ERROR = "permanent_error"
     PUBLICATION_UNKNOWN = "publication_outcome_unknown"

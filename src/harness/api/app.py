@@ -1,19 +1,29 @@
+import asyncio
+import time
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from pydantic import ValidationError
-from temporalio.client import Client, WorkflowExecutionStatus
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
+from temporalio.client import (
+    Client, WorkflowExecutionStatus, WorkflowUpdateFailedError,
+    WorkflowUpdateRPCTimeoutOrCancelledError,
+)
 from temporalio.common import WorkflowIDReusePolicy
 from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.service import RPCError, RPCStatusCode
 
-from harness.config import TASK_QUEUE, TEMPORAL_ADDRESS
+from harness.agent_policy import APPROVAL_MODES
+from harness.config import EVENT_RPC_TIMEOUT_S, TASK_QUEUE, TEMPORAL_ADDRESS
 from harness.ids import make_job_id
 from harness.logging_setup import configure_logging, get_logger
 from harness.models import Event, JobCreate
+from harness.models import TERMINAL_STATES
 from harness.sim.params import SimParams
-from harness.workflows.job import JobInput, JobResult, JobWorkflow
+from harness.workflows.job import EventIn, JobInput, JobResult, JobWorkflow
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from harness import metrics
 
@@ -26,13 +36,35 @@ STATUS_MAP = {
     WorkflowExecutionStatus.TIMED_OUT: "TIMED_OUT",
 }
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_logging()
     app.state.temporal = await Client.connect(TEMPORAL_ADDRESS)
     yield
 
+
 app = FastAPI(title="Agent harness", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    if request.url.path.endswith("/events"):
+        metrics.EVENTS_INVALID.inc()
+    return await request_validation_exception_handler(request, exc)
+
+TERMINAL_VALUES = {s.value for s in TERMINAL_STATES}
+
+
+def result_fields(res: JobResult) -> dict:
+    return dict(status=res.state, reason=res.reason, detail=res.detail,
+                publication_id=res.publication_id, steps=res.steps,
+                llm_calls=res.llm_calls, total_tokens=res.total_tokens,
+                actions=res.actions, revisions=res.revisions,
+                event_counts=res.event_counts, event_latencies=res.event_latencies,
+                deadline_overshoot_s=res.deadline_overshoot_s,
+                cancel_effect=res.cancel_effect,
+                late_results_discarded=res.late_results_discarded)
 
 async def job_view(client: Client, job_id: str) -> dict:
     handle = client.get_workflow_handle(job_id, result_type=JobResult)
@@ -45,18 +77,27 @@ async def job_view(client: Client, job_id: str) -> dict:
     memo = await desc.memo()
     view = {"job_id": job_id, "status": STATUS_MAP.get(desc.status, "RUNNING"), **memo}
     if desc.status == WorkflowExecutionStatus.COMPLETED:
-        res = await handle.result()
-        view.update(status=res.state, reason=res.reason, detail=res.detail,
-                    publication_id=res.publication_id, steps=res.steps,
-                    llm_calls=res.llm_calls, total_tokens=res.total_tokens,
-                    actions=res.actions)
+        view.update(result_fields(await handle.result()))
     elif desc.status == WorkflowExecutionStatus.RUNNING:
+        state = None
         try:
-            view["status"] = await handle.query(
-                JobWorkflow.get_state, rpc_timeout=timedelta(seconds=2))
+            state = await handle.query(JobWorkflow.get_state, rpc_timeout=timedelta(seconds=2))
         except Exception:
-            view["status"] = "RUNNING"
+            pass
+        if state in TERMINAL_VALUES:
+            # the workflow finished between describe and query: return the full result
+            view.update(result_fields(await handle.result()))
+        elif state:
+            view["status"] = state
+            try:
+                approval_id = await handle.query(
+                    JobWorkflow.get_approval, rpc_timeout=timedelta(seconds=2))
+                if approval_id:
+                    view["approval_id"] = approval_id
+            except Exception:
+                pass
     return view
+
 
 @app.post("/jobs", status_code=201)
 async def create_job(body: JobCreate, request: Request, response: Response):
@@ -64,11 +105,17 @@ async def create_job(body: JobCreate, request: Request, response: Response):
     mode = body.params.get("mode", "sim")
     if mode not in ("sim", "real"):
         raise HTTPException(422, "params.mode must be 'sim' or 'real'")
+    approval_mode = body.params.get("approval_mode", "never")
+    if approval_mode not in APPROVAL_MODES:
+        raise HTTPException(422, f"params.approval_mode must be one of {list(APPROVAL_MODES)}")
+    hold_in_queue = body.params.get("hold_in_queue", False)
+    if not isinstance(hold_in_queue, bool):
+        raise HTTPException(422, "params.hold_in_queue must be a boolean")
     sim = body.params.get("sim", {})
     try:
         SimParams(**sim)
     except (ValidationError, TypeError) as e:
-        raise HTTPException(422, f"invalid params.sim: {e}")
+        raise HTTPException(422, f"invalid params.sim:{e}")
 
     job_id = make_job_id(body.tenant_id, body.idempotency_key)
     log = get_logger(job_id=job_id, tenant_id=body.tenant_id)
@@ -80,10 +127,12 @@ async def create_job(body: JobCreate, request: Request, response: Response):
         "priority": body.priority,
         "created_at": now.isoformat(),
         "deadline_at": deadline_at,
+        "approval_mode": approval_mode,
     }
     job_input = JobInput(
         job_id=job_id, tenant_id=body.tenant_id, mode=mode, sim=sim,
         limits=body.limits.model_dump(), priority=body.priority, deadline_at=deadline_at,
+        approval_mode=approval_mode, hold_in_queue=hold_in_queue,
     )
     try:
         await client.start_workflow(
@@ -94,25 +143,91 @@ async def create_job(body: JobCreate, request: Request, response: Response):
     except WorkflowAlreadyStartedError:
         metrics.JOBS_DUPLICATE_CREATES.inc()
         log.info("job_create_duplicate")
-        metrics.JOBS_CREATED.labels(body.tenant_id).inc()
         response.status_code = 200
         return {**await job_view(client, job_id), "created": False}
-    log.info("job_created", mode=mode, priority=body.priority, deadline_at=deadline_at)
+    metrics.JOBS_CREATED.labels(body.tenant_id).inc()
+    log.info("job_created", mode=mode, priority=body.priority, deadline_at=deadline_at,
+             approval_mode=approval_mode)
     return {**await job_view(client, job_id), "created": True}
+
 
 @app.get("/jobs/{job_id}")
 async def get_job(job_id: str, request: Request):
     return await job_view(request.app.state.temporal, job_id)
 
-@app.post("/jobs/{job_id}/events", status_code=501)
-async def post_event(job_id: str, event: Event):
-    get_logger(job_id=job_id, event_id=event.event_id).info("event_not_implemented")
-    return {"detail": "implemented on day 4"}
 
-@app.post("/jobs/{job_id}/cancel", status_code=501)
-async def cancel_job(job_id: str):
-    get_logger(job_id=job_id).info("cancel_not_implemented")
-    return {"detail": "implemented on day 4"}
+async def _final_state(handle, desc) -> str:
+    if desc.status == WorkflowExecutionStatus.COMPLETED:
+        return (await handle.result()).state
+    return STATUS_MAP.get(desc.status, "FAILED")
+
+
+async def _deliver(client: Client, job_id: str, event_id: str, event_type: str,
+                   payload: dict) -> tuple[int, dict]:
+    """Send an event to the workflow as an Update and map the result to an HTTP status."""
+    handle = client.get_workflow_handle(job_id, result_type=JobResult)
+    log = get_logger(job_id=job_id, event_id=event_id)
+    ev = EventIn(event_id=event_id, type=event_type, payload=payload,
+                 received_at=datetime.now(timezone.utc).isoformat())
+    started = time.perf_counter()
+    unavailable = HTTPException(
+        503, "worker unavailable, the event may not have been processed; "
+             "retry with the same event_id", headers={"Retry-After": "5"})
+    try:
+        ack = await handle.execute_update(
+            JobWorkflow.submit_event, ev, rpc_timeout=timedelta(seconds=EVENT_RPC_TIMEOUT_S))
+    except WorkflowUpdateFailedError as e:
+        metrics.EVENTS_INVALID.inc()
+        raise HTTPException(422, f"event rejected: {e.cause}")
+    except (WorkflowUpdateRPCTimeoutOrCancelledError, asyncio.TimeoutError):
+        log.warning("event_delivery_timeout", event_type=event_type)
+        raise unavailable
+    except RPCError as e:
+        try:
+            desc = await handle.describe()
+        except RPCError as e2:
+            if e2.status == RPCStatusCode.NOT_FOUND:
+                raise HTTPException(404, "job not found")
+            raise HTTPException(502, f"temporal error: {e2.message}")
+        if desc.status == WorkflowExecutionStatus.RUNNING:
+            if e.status == RPCStatusCode.DEADLINE_EXCEEDED:
+                raise unavailable
+            raise HTTPException(502, f"temporal error: {e.message}")
+        state = await _final_state(handle, desc)
+        metrics.EVENTS.labels(event_type, "late").inc()
+        log.info("event_late", event_type=event_type, state=state)
+        return 409, {"event_id": event_id, "outcome": "late", "state": state,
+                     "detail": f"job is already {state}", "original_outcome": ""}
+    metrics.EVENTS.labels(event_type, ack.outcome).inc()
+    metrics.EVENT_ACK_SECONDS.observe(time.perf_counter() - started)
+    log.info("event_delivered", event_type=event_type, outcome=ack.outcome)
+    return 200, asdict(ack)
+
+
+@app.post("/jobs/{job_id}/events")
+async def post_event(job_id: str, event: Event, request: Request, response: Response):
+    if event.job_id != job_id:
+        metrics.EVENTS_INVALID.inc()
+        raise HTTPException(422, "job_id in the body does not match the URL")
+    status, body = await _deliver(request.app.state.temporal, job_id, event.event_id,
+                                  event.type.value, event.payload)
+    response.status_code = status
+    return body
+
+
+class CancelBody(BaseModel):
+    reason: str = ""
+
+
+@app.post("/jobs/{job_id}/cancel")
+async def cancel_job(job_id: str, request: Request, response: Response,
+                     body: CancelBody | None = None):
+    reason = body.reason if body else ""
+    status, result = await _deliver(request.app.state.temporal, job_id,
+                                    f"cancel:{job_id}", "cancel", {"reason": reason})
+    response.status_code = status
+    return result
+
 
 @app.get("/metrics")
 def metrics_endpoint():

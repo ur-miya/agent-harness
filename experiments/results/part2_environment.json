@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-12-19T21:01:36.715667+00:00",
+  "python": "3.13.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "repeats_per_scenario": 10,
+  "sim": {
+    "seed": 42,
+    "latency_s": 0.05
+  },
+  "gap_sim": {
+    "seed": 42,
+    "latency_s": 0.05,
+    "inter_step_delay_s": 3.0
+  },
+  "deadline_s": 15,
+  "packages": {
+    "temporalio": "1.38.0",
+    "fastapi": "0.168.2",
+    "pydantic": "2.14.4"
+  }
+}
