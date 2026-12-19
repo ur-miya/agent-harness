@@ -1,0 +1,6 @@
+job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,scenario,downtime_s
+exp-gap_control-918f412f,SUCCEEDED,,22.511,4,0,0,0,0,1,1,0,0,527,,gap_control,0.0
+exp-kill_between_steps-1b210038,SUCCEEDED,,32.516,4,0,0,0,0,1,1,0,0,536,4.056,kill_between_steps,8.0
+exp-llm_control-d33b2474,SUCCEEDED,,13.191,4,0,0,0,0,1,1,0,0,527,,llm_control,0.0
+exp-kill_llm_short_downtime-2328f3f7,SUCCEEDED,,30.225,5,1,1,0,0,1,1,0,222,542,10.268,kill_llm_short_downtime,2.0
+exp-kill_llm_long_downtime-bd7678fe,SUCCEEDED,,38.011,5,1,1,0,0,1,1,0,222,541,0.065,kill_llm_long_downtime,20.0

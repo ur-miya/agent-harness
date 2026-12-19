@@ -1,0 +1,4 @@
+job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,extract_info_s,extract_info_prompt_tok,extract_info_completion_tok,extract_info_finish,generate_draft_s,generate_draft_prompt_tok,generate_draft_completion_tok,generate_draft_finish,any_simulated_llm,scenario,mode,run
+exp-real-b0fd86ab,SUCCEEDED,,6.468,4,0,0,0,0,1,1,0,0,980,,2.02,173,216,stop,3.18,237,354,stop,False,real_llm,real,1
+exp-real-a61bbb5a,SUCCEEDED,,5.896,4,0,0,0,0,1,1,0,0,962,,1.63,169,202,stop,3.03,223,368,stop,False,real_llm,real,2
+exp-real-4cd52786,SUCCEEDED,,5.925,4,0,0,0,0,1,1,0,0,990,,2.13,173,253,stop,2.57,274,290,stop,False,real_llm,real,3

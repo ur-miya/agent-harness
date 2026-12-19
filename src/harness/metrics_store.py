@@ -30,6 +30,7 @@ def dsn() -> str:
 def ensure_schema() -> None:
     with psycopg.connect(dsn()) as conn:
         conn.execute(SCHEMA)
+        conn.execute("ALTER TABLE activity_attempts ADD COLUMN IF NOT EXISTS finish_reason TEXT")
 
 def record_start(workflow_id, activity_id, attempt, job_id, tenant_id, step, kind) -> None:
     with psycopg.connect(dsn()) as conn:
@@ -39,14 +40,14 @@ def record_start(workflow_id, activity_id, attempt, job_id, tenant_id, step, kin
             (workflow_id, activity_id, attempt, job_id, tenant_id, step, kind))
 
 def record_finish(workflow_id, activity_id, attempt, outcome, error_type, duration_s,
-                  prompt_tokens, completion_tokens, simulated) -> None:
+                  prompt_tokens, completion_tokens, simulated, finish_reason=None) -> None:
     with psycopg.connect(dsn()) as conn:
         conn.execute(
             "UPDATE activity_attempts SET finished_at = clock_timestamp(), outcome=%s, error_type=%s, "
-            "duration_s=%s, prompt_tokens=%s, completion_tokens=%s, simulated=%s "
+            "duration_s=%s, prompt_tokens=%s, completion_tokens=%s, simulated=%s, finish_reason=%s "
             "WHERE workflow_id=%s AND activity_id=%s AND attempt=%s",
             (outcome, error_type, duration_s, prompt_tokens, completion_tokens, simulated,
-             workflow_id, activity_id, attempt))
+             finish_reason, workflow_id, activity_id, attempt))
 
 def fetch_attempts(job_id: str) -> list[dict]:
     with psycopg.connect(dsn(), row_factory=dict_row) as conn:

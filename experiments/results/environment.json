@@ -1,0 +1,23 @@
+{
+  "python": "3.13.14 (tags/v3.13.14:fd17997, Jun 10 2026, 13:03:48) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 204 Stepping 3, GenuineIntel",
+  "packages": {
+    "temporalio": "1.38.0",
+    "fastapi": "0.168.2",
+    "uvicorn": "0.58.0",
+    "httpx": "0.29.0",
+    "psycopg": "3.3.10",
+    "prometheus-client": "0.27.0",
+    "pandas": "3.1.2"
+  },
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "repeats": 3,
+  "latency_jitter_s_kill_scenarios": 0.3,
+  "heartbeat_timeout_s": 15
+}

@@ -1,0 +1,4 @@
+job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,scenario,run
+exp-base-9d042274,SUCCEEDED,,4.689,4,0,0,0,0,1,1,0,0,518,,baseline,1
+exp-base-0d5e9f6e,SUCCEEDED,,4.549,4,0,0,0,0,1,1,0,0,518,,baseline,2
+exp-base-f771d2b2,SUCCEEDED,,4.306,4,0,0,0,0,1,1,0,0,518,,baseline,3

@@ -31,6 +31,7 @@ class RealLLM:
             api_key=os.environ["VLLM_API_KEY"],
             model=os.environ["VLLM_MODEL"],
             thinking=os.getenv("LLM_THINKING", "off").lower() == "on",
+            timeout=float(os.getenv("LLM_TIMEOUT_S", "90")),
         )
 
     async def complete(self, *, prompt: str, max_tokens: int = 1024,

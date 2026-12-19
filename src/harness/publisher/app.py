@@ -94,3 +94,13 @@ def by_job(job_id: str):
             "SELECT count(*) FROM publications WHERE job_id = %s", (job_id,)
         ).fetchone()[0]
     return {"job_id": job_id, "logical_publications": n}
+
+@app.get("/publications/by-key/{idempotency_key}")
+def by_key(idempotency_key: str):
+    with psycopg.connect(dsn()) as conn:
+        row = conn.execute(
+            "SELECT publication_id, job_id, report_sha256 FROM publications "
+            "WHERE idempotency_key = %s", (idempotency_key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "publication not found")
+    return {"publication_id": str(row[0]), "job_id": row[1], "report_sha256": row[2]}

@@ -12,6 +12,12 @@ class SimParams(BaseModel):
     completion_tokens: int = Field(200, ge=0)
     # added for lost ack simulation
     lost_ack_first_attempts: int = Field(0, ge=0)
+    # add for inter step delay simulation
+    inter_step_delay_s: float = Field(0.0, ge=0)
+    # outage of the publisher before the request is sent (effect is NOT committed)
+    publish_fail_first_attempts: int = Field(0, ge=0)
+    # failures of the reconciliation lookup itself (outcome stays unknown)
+    reconcile_fail_first_attempts: int = Field(0, ge=0)
 
 def _unit(seed: int, *parts) -> float:
     raw = ":".join(str(x) for x in (seed, *parts)).encode()

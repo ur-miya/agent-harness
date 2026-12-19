@@ -1,0 +1,10 @@
+job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,reconciled,scenario,temporal_status,gap_step,attempt_gaps_s,detail
+exp-lost_ack_1-d81e469f,SUCCEEDED,,3.281,5,0,0,0,1,1,2,0,0,526,,False,lost_ack_1,COMPLETED,publish_report,[1.56],
+exp-lost_ack_2-978448ad,SUCCEEDED,,5.913,6,0,0,0,2,1,3,0,0,526,,False,lost_ack_2,COMPLETED,publish_report,"[1.55, 2.55]",
+exp-lost_ack_4-175b0efd,SUCCEEDED,,19.235,8,0,0,0,4,1,5,0,0,526,,False,lost_ack_4,COMPLETED,publish_report,"[1.54, 2.51, 4.54, 8.55]",
+exp-lost_ack_5-69b8ac3f,SUCCEEDED,,20.573,9,0,0,0,4,1,5,0,0,526,,True,lost_ack_5,COMPLETED,publish_report,"[1.62, 2.56, 4.54, 8.66]",
+exp-transient_recovers-ef64cb60,SUCCEEDED,,33.67,16,0,6,3,3,1,1,0,1608,536,,False,transient_recovers,COMPLETED,fetch_documents,"[1.38, 2.36, 4.34]",
+exp-retries_exhausted-2043ce51,FAILED,retries_exhausted,8.654,4,0,0,3,0,0,0,0,0,0,,False,retries_exhausted,COMPLETED,fetch_documents,"[1.37, 2.36, 4.37]",fetch_documents: TransientError: simulated transient error in fetch_documents (attempt 4)
+exp-permanent_error-badb26b6,FAILED,permanent_error,0.992,2,0,0,0,0,0,0,0,0,0,,False,permanent_error,COMPLETED,fetch_documents,[],extract_info: simulated permanent error in extract_info
+exp-publish_outage-73f0e9f5,FAILED,retries_exhausted,18.013,9,0,0,0,4,0,0,0,0,531,,False,publish_outage,COMPLETED,publish_report,"[1.11, 2.12, 4.12, 8.12]",publish_report: TransientError: simulated publisher outage (request not sent); reconciled: not committed
+exp-reconcile_unavailable-2efde4a1,FAILED,publication_outcome_unknown,22.857,11,0,0,0,4,1,5,0,0,540,,False,reconcile_unavailable,COMPLETED,publish_report,"[1.61, 2.54, 4.54, 8.56]",publish_report: TransientError: publisher returned 503; reconciliation failed: reconcile_publication: TransientError: simulated reconciliation lookup failure

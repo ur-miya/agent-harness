@@ -67,3 +67,4 @@ class FailureReason(str, Enum):
     TOKEN_BUDGET = "token_budget_exceeded"
     RETRIES_EXHAUSTED = "retries_exhausted"
     PERMANENT_ERROR = "permanent_error"
+    PUBLICATION_UNKNOWN = "publication_outcome_unknown"

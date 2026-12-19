@@ -33,4 +33,9 @@ ACTIVITY_OPTIONS = {
         heartbeat_timeout=timedelta(seconds=15),
         retry_policy=_retry(5, max_interval_s=15.0),
     ),
+    "reconcile_publication": dict(
+        start_to_close_timeout=timedelta(seconds=30),
+        heartbeat_timeout=timedelta(seconds=15),
+        retry_policy=_retry(3, max_interval_s=5.0),
+    ),
 }

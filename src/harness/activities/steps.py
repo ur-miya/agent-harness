@@ -32,7 +32,7 @@ def _http_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=10)
 
 KINDS = {"fetch_documents": "tool", "extract_info": "llm",
-         "generate_draft": "llm", "publish_report": "publish"}
+         "generate_draft": "llm", "publish_report": "publish", "reconcile_publication": "reconcile"}
 
 async def _safe_db(log, fn, *args):
     try:
@@ -78,10 +78,14 @@ async def _instrumented(step: str, inp: StepInput, fn):
     pt = result.get("prompt_tokens") if isinstance(result, dict) else None
     ct = result.get("completion_tokens") if isinstance(result, dict) else None
     sim = result.get("simulated") if isinstance(result, dict) else None
-    log.info("step_succeeded", duration_s=round(duration, 3))
-    await _safe_db(log, metrics_store.record_finish, *key, "success", None, duration, pt, ct, sim)
+    fr = result.get("finish_reason") if isinstance(result, dict) else None
+    log.info("step_succeeded", duration_s=round(duration, 3), finish_reason=fr)
+    await _safe_db(log, metrics_store.record_finish, *key, "success", None, duration,
+                   pt, ct, sim, fr)
     metrics.ACTIVITY_ATTEMPTS.labels(step, "success").inc()
     metrics.ACTIVITY_DURATION.labels(step).observe(duration)
+    if fr:
+        metrics.LLM_FINISH.labels(step, fr).inc()
     if pt is not None:
         metrics.LLM_TOKENS.labels("prompt", str(bool(sim))).inc(pt)
         metrics.LLM_TOKENS.labels("completion", str(bool(sim))).inc(ct)
@@ -89,7 +93,8 @@ async def _instrumented(step: str, inp: StepInput, fn):
 
 def _usage(res) -> dict:
     return {"prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
-            "latency_s": res.latency_s, "simulated": res.simulated}
+            "latency_s": res.latency_s, "simulated": res.simulated,
+            "finish_reason": res.finish_reason}
 
 @activity.defn
 async def fetch_documents(inp: StepInput) -> list[dict]:
@@ -126,6 +131,8 @@ async def publish_report(inp: StepInput) -> dict:
     key = f"{inp.job_id}:publish"          # stable across all attempts
     async def run(attempt):
         check_faults(sim, inp.job_id, "publish_report", attempt)   # failure before the request
+        if attempt <= sim.publish_fail_first_attempts:
+            raise TransientError("simulated publisher outage (request not sent)")
         headers = {}
         if attempt <= sim.lost_ack_first_attempts:
             headers["X-Simulate-Lost-Ack"] = "1"                   # effect commits, ack is lost
@@ -146,3 +153,26 @@ async def publish_report(inp: StepInput) -> dict:
             metrics.PUBLISH_DUPLICATES.inc()
         return data
     return await _instrumented("publish_report", inp, run)
+
+@activity.defn
+async def reconcile_publication(inp: StepInput) -> dict:
+    """Ask the publisher whether the publication exists after publish_report gave up."""
+    sim = SimParams(**inp.sim)
+    key = f"{inp.job_id}:publish"
+    async def run(attempt):
+        if attempt <= sim.reconcile_fail_first_attempts:
+            raise TransientError("simulated reconciliation lookup failure")
+        url = os.getenv("PUBLISHER_URL", "http://localhost:8001")
+        try:
+            async with _http_client() as client:
+                r = await client.get(f"{url}/publications/by-key/{key}")
+        except httpx.TransportError as e:
+            raise TransientError(f"publisher unreachable: {e}") from e
+        if r.status_code == 404:
+            return {"found": False}
+        if r.status_code >= 500:
+            raise TransientError(f"publisher returned {r.status_code}")
+        if r.status_code >= 400:
+            raise PermanentError(f"publisher rejected the lookup: {r.status_code}")
+        return {"found": True, "publication_id": r.json()["publication_id"]}
+    return await _instrumented("reconcile_publication", inp, run)

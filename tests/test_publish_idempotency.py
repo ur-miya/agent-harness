@@ -9,7 +9,7 @@ from temporalio.worker import Worker
 
 from harness.activities import steps
 from harness.activities.steps import (
-    StepInput, extract_info, fetch_documents, generate_draft, publish_report,
+    StepInput, extract_info, fetch_documents, generate_draft, publish_report,reconcile_publication
 )
 from harness.errors import PermanentError, TransientError
 from harness.publisher import app as publisher
@@ -77,7 +77,7 @@ async def test_workflow_with_repeated_lost_acks_has_one_logical_publication():
     async with await WorkflowEnvironment.start_time_skipping() as env:
         async with Worker(
             env.client, task_queue="int", workflows=[JobWorkflow],
-            activities=[fetch_documents, extract_info, generate_draft, publish_report],
+            activities=[fetch_documents, extract_info, generate_draft, publish_report, reconcile_publication],
         ):
             res = await env.client.execute_workflow(
                 JobWorkflow.run, inp, id=f"test-{uuid.uuid4()}", task_queue="int")

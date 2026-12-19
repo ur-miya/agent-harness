@@ -1,0 +1,10 @@
+job_id,state,reason,duration_s,attempts_total,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,logical_publications,publisher_requests,duplicate_logical_publications,extra_tokens_est,tokens_reported,recovery_s,reconciled,extract_info_s,extract_info_prompt_tok,extract_info_completion_tok,extract_info_finish,generate_draft_s,generate_draft_prompt_tok,generate_draft_completion_tok,generate_draft_finish,any_simulated_llm,scenario,downtime_s,mode
+exp-real_control-75edb479,SUCCEEDED,,5.527,4,0,0,0,0,1,1,0,0,893,,False,2.02,185,223,stop,2.28,244,241,stop,False,real_control,0.0,real
+exp-real_kill_short_downtime-ed32ea69,SUCCEEDED,,22.36,5,1,1,0,0,1,1,0,474,868,10.767,False,1.79,194,200,stop,2.27,221,253,stop,False,real_kill_short_downtime,2.0,real
+exp-real_kill_long_downtime-874d2f6c,SUCCEEDED,,31.692,5,1,1,0,0,1,1,0,625,1066,0.084,False,2.1,212,229,stop,3.85,250,375,stop,False,real_kill_long_downtime,20.0,real
+exp-real_control-8cd9b611,SUCCEEDED,,6.446,4,0,0,0,0,1,1,0,0,1043,,False,2.42,184,257,stop,2.82,278,324,stop,False,real_control,0.0,real
+exp-real_kill_short_downtime-95b86f6e,SUCCEEDED,,24.978,5,1,1,0,0,1,1,0,650,1094,10.69,False,2.23,214,230,stop,4.08,251,399,stop,False,real_kill_short_downtime,2.0,real
+exp-real_kill_long_downtime-aa2901dc,SUCCEEDED,,33.713,5,1,1,0,0,1,1,0,638,1115,0.08,False,3.35,205,272,stop,3.87,293,345,stop,False,real_kill_long_downtime,20.0,real
+exp-real_control-cfe6ca14,SUCCEEDED,,6.704,4,0,0,0,0,1,1,0,0,972,,False,2.37,177,232,stop,3.01,253,310,stop,False,real_control,0.0,real
+exp-real_kill_short_downtime-4cba3533,SUCCEEDED,,24.869,5,1,1,0,0,1,1,0,669,1112,10.773,False,2.48,201,242,stop,4.12,263,406,stop,False,real_kill_short_downtime,2.0,real
+exp-real_kill_long_downtime-3851a3ff,SUCCEEDED,,35.403,5,1,1,0,0,1,1,0,618,1089,0.064,False,5.86,209,262,stop,3.34,283,335,stop,False,real_kill_long_downtime,20.0,real

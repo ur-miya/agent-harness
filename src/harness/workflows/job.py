@@ -7,6 +7,7 @@ with workflow.unsafe.imports_passed_through():
     from harness.activities.policies import ACTIVITY_OPTIONS
     from harness.activities.steps import (
         StepInput, extract_info, fetch_documents, generate_draft, publish_report,
+        reconcile_publication,
     )
     from harness.models import AgentAction, FailureReason, JobState, can_transition
 
@@ -34,12 +35,14 @@ class JobResult:
     llm_calls: int = 0
     total_tokens: int = 0
     actions: list[str] = field(default_factory=list)
+    reconciled: bool = False
 
 class _Stop(Exception):
     def __init__(self, reason: FailureReason, detail: str = ""):
         super().__init__(detail)
         self.reason = reason
         self.detail = detail
+        self._reconciled = False
 
 def decide_after_draft() -> AgentAction:
     """Agent decision point. Day 4 adds 'request_approval'."""
@@ -53,6 +56,7 @@ class JobWorkflow:
         self._llm_calls = 0
         self._tokens = 0
         self._actions: list[str] = []
+        self._reconciled = False
 
     @workflow.query
     def get_state(self) -> str:
@@ -87,10 +91,29 @@ class JobWorkflow:
             self._tokens += res["prompt_tokens"] + res["completion_tokens"]
         return res
 
+    async def _reconcile(self, inp: JobInput, stop: _Stop, limits: dict) -> dict:
+        """publish_report exhausted its attempts: its outcome is uncertain, so ask the publisher."""
+        try:
+            res = await self._step("reconcile_publication", reconcile_publication,
+                                   inp, {}, limits, False)
+        except _Stop as lookup_failed:
+            raise _Stop(FailureReason.PUBLICATION_UNKNOWN,
+                        f"{stop.detail}; reconciliation failed: {lookup_failed.detail}") from lookup_failed
+        if not res["found"]:
+            raise _Stop(FailureReason.RETRIES_EXHAUSTED,
+                        f"{stop.detail}; reconciled: not committed") from stop
+        self._reconciled = True
+        return {"publication_id": res["publication_id"]}
+
+    async def _gap(self, inp: JobInput) -> None:
+        delay = float(inp.sim.get("inter_step_delay_s", 0))
+        if delay > 0:
+            await workflow.sleep(delay)   # durable timer; the worker is idle during the gap
+
     def _result(self, **kw) -> JobResult:
         return JobResult(job_id=self._job_id, state=self._state.value, steps=self._steps,
                          llm_calls=self._llm_calls, total_tokens=self._tokens,
-                         actions=self._actions, **kw)
+                         actions=self._actions, reconciled=self._reconciled, **kw)
 
     @workflow.run
     async def run(self, inp: JobInput) -> JobResult:
@@ -100,14 +123,22 @@ class JobWorkflow:
         try:
             self._actions.append("call_tool")
             docs = await self._step("fetch_documents", fetch_documents, inp, {}, limits, False)
+            await self._gap(inp)
             facts = await self._step("extract_info", extract_info, inp,
                                      {"documents": docs}, limits, True)
+            await self._gap(inp)
             draft = await self._step("generate_draft", generate_draft, inp,
                                      {"facts": facts["facts"]}, limits, True)
             action = decide_after_draft()
             self._actions.append(action)
-            pub = await self._step("publish_report", publish_report, inp,
-                                   {"report": draft["draft"]}, limits, False)
+            await self._gap(inp)
+            try:
+                pub = await self._step("publish_report", publish_report, inp,
+                                       {"report": draft["draft"]}, limits, False)
+            except _Stop as s:
+                if s.reason is not FailureReason.RETRIES_EXHAUSTED:
+                    raise
+                pub = await self._reconcile(inp, s, limits)
         except _Stop as s:
             self._transition(JobState.FAILED)
             return self._result(reason=s.reason.value, detail=s.detail)

@@ -8,7 +8,7 @@ from temporalio.worker import Worker
 
 from harness import metrics_store
 from harness.activities import steps
-from harness.activities.steps import extract_info, fetch_documents, generate_draft, publish_report
+from harness.activities.steps import extract_info, fetch_documents, generate_draft, publish_report, reconcile_publication
 from harness.publisher import app as publisher
 from harness.workflows.job import JobInput, JobWorkflow
 
@@ -36,7 +36,7 @@ async def test_every_attempt_is_logged(monkeypatch):
                    sim={"latency_s": 0, "fail_first_attempts": 1})
     async with await WorkflowEnvironment.start_time_skipping() as env:
         async with Worker(env.client, task_queue="log", workflows=[JobWorkflow],
-                          activities=[fetch_documents, extract_info, generate_draft, publish_report]):
+                          activities=[fetch_documents, extract_info, generate_draft, publish_report, reconcile_publication]):
             res = await env.client.execute_workflow(
                 JobWorkflow.run, inp, id=f"test-{uuid.uuid4()}", task_queue="log")
     assert res.state == "SUCCEEDED"
