@@ -23,7 +23,7 @@ SUCCEEDED, FAILED, CANCELLED, TIMED_OUT (terminal).
 | QUEUED | TIMED_OUT | Deadline passes while queued |
 | RUNNING | WAITING_EVENT | Agent decides to request approval |
 | RUNNING | SUCCEEDED | Final report published |
-| RUNNING | FAILED | Permanent error or retries exhausted or limits exceeded |
+| RUNNING | FAILED | Permanent error, retries exhausted, limits exceeded, or publication outcome unknown (see below) |
 | RUNNING | CANCELLED | Cancel request, applied at step boundary |
 | RUNNING | TIMED_OUT | Deadline passes |
 | WAITING_EVENT | RUNNING | Approval granted (decision=approve), or rejected -> revise step |
@@ -48,6 +48,23 @@ Resource bounds: every executed step counts against `max_steps`; every LLM call 
 `max_llm_calls` and its tokens against `max_total_tokens`. Exceeding any bound moves the job to
 FAILED with reason `step_limit_exceeded`, `llm_call_limit_exceeded` or `token_budget_exceeded`.
 
+## Failure reasons
+| Reason | Cause |
+|---|---|
+| permanent_error | A non-retryable error; no retries were made |
+| retries_exhausted | An activity used all attempts; for publication, reconciliation confirmed that nothing was committed |
+| publication_outcome_unknown | Publication retries are exhausted and the reconciliation lookup also failed, so it is unknown whether the report was published |
+| invalid_agent_action | The agent returned an invalid or missing action |
+| step_limit_exceeded, llm_call_limit_exceeded, token_budget_exceeded | A resource bound was exceeded |
+
+
+## Publication reconciliation
+If publish_report exhausts its attempts, the workflow looks the publication up by idempotency key
+(reconcile_publication). Found: the job is SUCCEEDED and JobResult.reconciled is true.
+Not found: the absence is confirmed and the job is FAILED with `retries_exhausted`.
+Lookup unavailable: the job is FAILED with `publication_outcome_unknown`, because the effect may
+or may not exist.
+
 ## Revision loop
 
 When approval is rejected (`decision=reject`), the job goes back to RUNNING and the agent
@@ -58,6 +75,7 @@ and an LLM call, so the loop is bounded by the limits above. A new approval requ
 ## Persistence
 Workflow state and step results live in Temporal event history (PostgreSQL).
 Publications are stored in the publisher service table keyed by idempotency key.
+A publication can be looked up by its idempotency key (GET /publications/by-key/{idempotency_key}); this is the source of truth for reconciliation.
 
 ## Event format
 { "event_id": "uuid", "job_id": "...", "type": "approval_decision | cancel",
