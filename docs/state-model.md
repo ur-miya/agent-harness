@@ -42,7 +42,7 @@ The workflow executes it; the agent never changes state directly.
 | request_approval | Ask a human to review the draft | State becomes WAITING_EVENT with a new approval_id |
 | finish | The draft is accepted, publish the report | Run the publish step, then SUCCEEDED |
 
-The action is parsed from structured LLM output. An invalid or missing action is a
+The decision function is deterministic (rule-based); see D3. An invalid or missing action is a
 permanent error for that step (no retry) and the job moves to FAILED with reason `invalid_agent_action`.
 Resource bounds: every executed step counts against `max_steps`; every LLM call counts against
 `max_llm_calls` and its tokens against `max_total_tokens`. Exceeding any bound moves the job to
@@ -78,28 +78,46 @@ Publications are stored in the publisher service table keyed by idempotency key.
 A publication can be looked up by its idempotency key (GET /publications/by-key/{idempotency_key}); this is the source of truth for reconciliation.
 
 ## Event format
-{ "event_id": "uuid", "job_id": "...", "type": "approval_decision | cancel",
-  "created_at": "...", "payload": { ... } }
+{ "event_id": "string, unique per event", "job_id": "...",
+  "type": "approval_decision | cancel", "created_at": "optional, informational",
+  "payload": { ... } }
 
-approval_decision payload: { "approval_id": "...", "decision": "approve | reject", "comment": "..." }
+approval_decision payload: { "approval_id", "decision": "approve | reject", "comment" }
+cancel payload: { "reason" }
 
-## Processing rules
-1. Events are deduplicated by event_id (the set of processed ids is part of workflow state).
-2. An approval whose approval_id does not match the active request is rejected as stale.
-3. Events in a state where they are not applicable (for example an approval
-   in a terminal state) are recorded as late and do not change the state.
-4. Every ignored, duplicate, late or invalid event increments a counter.
+The API records its own receive time (received_at); latency metrics use it, not created_at.
+
+## Event outcomes
+Every event gets exactly one outcome, returned to the sender:
+| Outcome | When | Effect |
+|---|---|---|
+| applied | The event is valid in the current state | State changes or the decision is recorded |
+| duplicate | event_id was already processed | None; the original outcome is returned |
+| stale | approval_id differs from the active request | None |
+| not_applicable | Job is non-terminal but no approval request is pending | None |
+| late | Job is already terminal | None; terminal state never changes |
+
+Events rejected by schema validation (HTTP 422) are counted as invalid at the API.
+An event for a finished workflow is answered with HTTP 409 and counted as late at the API.
 
 ## Race resolution rule
-All signals, timers and step results are processed one at a time by the single workflow
-function, in the order they appear in the workflow history. The first event that produces a
-terminal transition wins. Everything after it is recorded as late and has no effect.
+1. At decision points (before starting a step, when leaving a wait) the workflow applies the
+   priority: cancel > deadline > approval decision > step result.
+2. Exception: if publish_report has already succeeded, the job is SUCCEEDED and a later
+   cancel or deadline is recorded as late. The publication is idempotent and is not rolled back.
+3. After the first terminal transition, every other event is counted as late and has no effect.
 
 ## Cancellation boundaries
 - Queued: removed immediately.
-- Running: no new step is started; the running step is not interrupted, its late result is discarded.
+- Running: no new step is started after the cancel is observed. A running step is not interrupted;
+  its result is discarded and the job becomes CANCELLED. The exception is publish_report: it is
+  never abandoned, because its side effect may already exist. The workflow waits for its outcome
+  (bounded by the activity timeout and retry policy). If it succeeded, the job is SUCCEEDED and
+  the cancel is recorded as late; otherwise the job is CANCELLED.
 - Waiting: the wait ends immediately.
-- A publication that was already registered is not rolled back (no compensation); in that case the job is SUCCEEDED because completion came first in the history.
+- Completed side effects: a publication that is already registered is not rolled back (no
+  compensation is needed because publication is idempotent and harmless). The job is SUCCEEDED
+  regardless of when the cancel arrived.
 
 ## Defaults
 priority=1, deadline_seconds=900, max_steps=8, max_llm_calls=4, max_total_tokens=20000.

@@ -2,7 +2,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import Enum
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 class JobState(str, Enum):
     QUEUED = "QUEUED"
@@ -51,12 +51,32 @@ class ApprovalPayload(BaseModel):
     decision: Literal["approve", "reject"]
     comment: str = ""
 
+class EventType(str, Enum):
+    APPROVAL_DECISION = "approval_decision"
+    CANCEL = "cancel"
+
+class EventOutcome(str, Enum):
+    APPLIED = "applied"                  # changed state or recorded the decision
+    DUPLICATE = "duplicate"              # event_id already processed; no effect
+    STALE = "stale"                      # approval_id does not match the active request
+    NOT_APPLICABLE = "not_applicable"    # non-terminal state without a pending request
+    LATE = "late"                        # job already terminal; no effect
+
+class CancelPayload(BaseModel):
+    reason: str = ""
+
 class Event(BaseModel):
-    event_id: str
-    job_id: str
-    type: Literal["approval_decision", "cancel"]
-    created_at: datetime | None = None
+    event_id: str = Field(min_length=1, max_length=128)
+    job_id: str = Field(min_length=1)
+    type: EventType
+    created_at: datetime | None = None   # client-supplied, informational only
     payload: dict[str, Any] = {}
+
+    @model_validator(mode="after")
+    def _validate_payload(self) -> "Event":
+        model = ApprovalPayload if self.type is EventType.APPROVAL_DECISION else CancelPayload
+        model.model_validate(self.payload)
+        return self
 
 AgentAction = Literal["call_tool", "request_approval", "finish"]
 
