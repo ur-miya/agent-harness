@@ -92,3 +92,4 @@ class FailureReason(str, Enum):
     RETRIES_EXHAUSTED = "retries_exhausted"
     PERMANENT_ERROR = "permanent_error"
     PUBLICATION_UNKNOWN = "publication_outcome_unknown"
+    DISPATCHER_UNAVAILABLE = "dispatcher_unavailable"

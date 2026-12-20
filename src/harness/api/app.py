@@ -27,6 +27,12 @@ from harness.workflows.job import EventIn, JobInput, JobResult, JobWorkflow
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from harness import metrics
 
+import contextlib
+import os
+from harness.api.scheduling import (
+    admit_or_reject, dispatcher_config_from_env, poll_scheduler_metrics, AdmissionGate)
+from harness.scheduler.dispatcher import ensure_dispatcher
+
 STATUS_MAP = {
     WorkflowExecutionStatus.RUNNING: "RUNNING",
     WorkflowExecutionStatus.COMPLETED: "SUCCEEDED",
@@ -40,8 +46,22 @@ STATUS_MAP = {
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_logging()
+    app.state.gate = AdmissionGate()
     app.state.temporal = await Client.connect(TEMPORAL_ADDRESS)
-    yield
+    poller = None
+    if os.getenv("SCHEDULER_ENABLED", "1") == "1":
+        try:
+            await ensure_dispatcher(app.state.temporal, dispatcher_config_from_env(), TASK_QUEUE)
+        except Exception as e:
+            get_logger().warning("dispatcher_start_failed", error=str(e))
+        poller = asyncio.create_task(poll_scheduler_metrics(app.state.temporal, gate=app.state.gate))
+    try:
+        yield
+    finally:
+        if poller is not None:
+            poller.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await poller
 
 
 app = FastAPI(title="Agent harness", lifespan=lifespan)
@@ -64,7 +84,8 @@ def result_fields(res: JobResult) -> dict:
                 event_counts=res.event_counts, event_latencies=res.event_latencies,
                 deadline_overshoot_s=res.deadline_overshoot_s,
                 cancel_effect=res.cancel_effect,
-                late_results_discarded=res.late_results_discarded)
+                late_results_discarded=res.late_results_discarded,
+                slot_wait_s=res.slot_wait_s, slot_waits=res.slot_waits)
 
 async def job_view(client: Client, job_id: str) -> dict:
     handle = client.get_workflow_handle(job_id, result_type=JobResult)
@@ -98,6 +119,14 @@ async def job_view(client: Client, job_id: str) -> dict:
                 pass
     return view
 
+async def _job_exists(client: Client, job_id: str) -> bool:
+    try:
+        await client.get_workflow_handle(job_id).describe()
+        return True
+    except RPCError as e:
+        if e.status == RPCStatusCode.NOT_FOUND:
+            return False
+        raise
 
 @app.post("/jobs", status_code=201)
 async def create_job(body: JobCreate, request: Request, response: Response):
@@ -111,6 +140,9 @@ async def create_job(body: JobCreate, request: Request, response: Response):
     hold_in_queue = body.params.get("hold_in_queue", False)
     if not isinstance(hold_in_queue, bool):
         raise HTTPException(422, "params.hold_in_queue must be a boolean")
+    scheduled = body.params.get("scheduled", False)
+    if not isinstance(scheduled, bool):
+        raise HTTPException(422, "params.scheduled must be a boolean")
     sim = body.params.get("sim", {})
     try:
         SimParams(**sim)
@@ -119,6 +151,15 @@ async def create_job(body: JobCreate, request: Request, response: Response):
 
     job_id = make_job_id(body.tenant_id, body.idempotency_key)
     log = get_logger(job_id=job_id, tenant_id=body.tenant_id)
+    if scheduled:
+        try:
+            await admit_or_reject(client, body.tenant_id, getattr(request.app.state, "gate", None))
+        except HTTPException as rejection:
+            if rejection.status_code == 429 and await _job_exists(client, job_id):
+                metrics.JOBS_DUPLICATE_CREATES.inc()
+                response.status_code = 200
+                return {**await job_view(client, job_id), "created": False}
+            raise
     now = datetime.now(timezone.utc)
     deadline_at = (now + timedelta(seconds=body.deadline_seconds)).isoformat()
     memo = {
@@ -128,11 +169,12 @@ async def create_job(body: JobCreate, request: Request, response: Response):
         "created_at": now.isoformat(),
         "deadline_at": deadline_at,
         "approval_mode": approval_mode,
+        "scheduled": scheduled,
     }
     job_input = JobInput(
         job_id=job_id, tenant_id=body.tenant_id, mode=mode, sim=sim,
         limits=body.limits.model_dump(), priority=body.priority, deadline_at=deadline_at,
-        approval_mode=approval_mode, hold_in_queue=hold_in_queue,
+        approval_mode=approval_mode, hold_in_queue=hold_in_queue,scheduled=scheduled,
     )
     try:
         await client.start_workflow(

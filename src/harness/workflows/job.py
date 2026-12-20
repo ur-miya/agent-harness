@@ -14,9 +14,14 @@ with workflow.unsafe.imports_passed_through():
     from harness.agent_policy import decide_after_draft
     from harness.events import EventAck, EventLedger
     from harness.models import EventType, FailureReason, JobState, can_transition
+    from harness.scheduler.dispatcher import DISPATCHER_ID, SlotRequest
 
 DEFAULT_LIMITS = {"max_steps": 8, "max_llm_calls": 4, "max_total_tokens": 20000,
                   "max_revisions": 2}
+
+# Estimated step durations (seconds), used as the scheduling cost when the job does not declare one.
+DEFAULT_STEP_COST_S = {"fetch_documents": 1.0, "extract_info": 4.0, "generate_draft": 5.0,
+                       "publish_report": 0.1}
 
 
 @dataclass
@@ -30,6 +35,7 @@ class JobInput:
     deadline_at: str = ""
     approval_mode: str = "never"
     hold_in_queue: bool = False
+    scheduled: bool = False        # True: every step takes an execution slot from the dispatcher
 
 
 @dataclass
@@ -51,6 +57,8 @@ class JobResult:
     deadline_overshoot_s: float = 0.0
     cancel_effect: str = ""
     late_results_discarded: int = 0
+    slot_wait_s: float = 0.0                              # total time spent waiting for slots
+    slot_waits: list[float] = field(default_factory=list)  # per step, in order
 
 
 @dataclass
@@ -64,6 +72,23 @@ class EventIn:
 def _parse_ts(value: str) -> datetime:
     ts = datetime.fromisoformat(value)
     return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+
+
+def _step_cost_s(inp: JobInput, name: str) -> float:
+    """Estimated slot time of a step: the simulated latency, or a default per step."""
+    if name == "publish_report":       # the publisher is a separate service, not slowed by the simulator
+        return DEFAULT_STEP_COST_S[name]
+    latency = float((inp.sim or {}).get("latency_s") or 0.0)
+    return latency if latency > 0 else DEFAULT_STEP_COST_S.get(name, 1.0)
+
+
+def _lease_s(name: str) -> float:
+    """Worst-case time a step can hold its slot: attempts x (timeout + longest backoff) + margin."""
+    options = ACTIVITY_OPTIONS[name]
+    retry = options["retry_policy"]
+    per_attempt = (options["start_to_close_timeout"].total_seconds()
+                   + retry.maximum_interval.total_seconds())
+    return per_attempt * retry.maximum_attempts + 30.0
 
 
 class _Stop(Exception):
@@ -92,6 +117,9 @@ class JobWorkflow:
         self._deadline = _parse_ts(inp.deadline_at) if inp.deadline_at else None
         self._slot_granted = False
         self._late_results = 0
+        self._assigned = ""            # request_id of the latest slot granted by the dispatcher
+        self._slot_seq = 0
+        self._slot_waits: list[float] = []
 
     @workflow.query
     def get_state(self) -> str:
@@ -104,6 +132,10 @@ class JobWorkflow:
     @workflow.signal
     def grant_slot(self) -> None:
         self._slot_granted = True
+
+    @workflow.signal
+    def slot_assigned(self, request_id: str) -> None:
+        self._assigned = request_id
 
     @workflow.update
     def submit_event(self, ev: EventIn) -> EventAck:
@@ -161,7 +193,59 @@ class JobWorkflow:
                         JobState.TIMED_OUT) from None
         self._check_stop("while queued")
 
+    def _record_slot_wait(self, requested_at: datetime) -> None:
+        self._slot_waits.append(round((workflow.now() - requested_at).total_seconds(), 3))
+
+    async def _acquire_slot(self, inp: JobInput, name: str) -> str:
+        """Ask the dispatcher for an execution slot and wait for it (cancel > deadline > grant)."""
+        self._check_stop(f"before {name}")
+        self._slot_seq += 1
+        request_id = f"{inp.job_id}:{self._slot_seq}:{name}"
+        dispatcher = workflow.get_external_workflow_handle(DISPATCHER_ID)
+        requested_at = workflow.now()
+        try:
+            await dispatcher.signal("request_slot", SlotRequest(
+                request_id=request_id, workflow_id=workflow.info().workflow_id,
+                tenant_id=inp.tenant_id, cost_s=_step_cost_s(inp, name),
+                priority=inp.priority, lease_s=_lease_s(name)))
+        except Exception as e:
+            raise _Stop(FailureReason.DISPATCHER_UNAVAILABLE, f"{name}: {e}") from e
+        try:
+            await workflow.wait_condition(
+                lambda: self._assigned == request_id or self._ledger.cancel_requested,
+                timeout=self._timeout_until_deadline())
+        except asyncio.TimeoutError:
+            self._record_slot_wait(requested_at)     # an abandoned wait still counts as waiting
+            await self._release_slot(request_id)
+            raise _Stop(FailureReason.DEADLINE_EXCEEDED, f"while queued for {name}",
+                        JobState.TIMED_OUT) from None
+        if self._assigned != request_id:             # cancelled while waiting in the queue
+            self._record_slot_wait(requested_at)
+            await self._release_slot(request_id)
+            self._check_stop(f"while queued for {name}")
+        self._record_slot_wait(requested_at)
+        if self._state is JobState.QUEUED:
+            self._transition(JobState.RUNNING)
+        return request_id
+
+    async def _release_slot(self, request_id: str) -> None:
+        try:
+            await workflow.get_external_workflow_handle(DISPATCHER_ID).signal(
+                "release_slot", request_id)
+        except Exception:
+            workflow.logger.warning("release_failed job_id=%s request_id=%s (the lease reclaims it)",
+                                    self._job_id, request_id)
+
     async def _step(self, name, fn, inp: JobInput, payload: dict, limits: dict, llm: bool):
+        if not inp.scheduled or name == "reconcile_publication":
+            return await self._run_step(name, fn, inp, payload, limits, llm)
+        request_id = await self._acquire_slot(inp, name)
+        try:
+            return await self._run_step(name, fn, inp, payload, limits, llm)
+        finally:
+            await self._release_slot(request_id)
+
+    async def _run_step(self, name, fn, inp: JobInput, payload: dict, limits: dict, llm: bool):
         if name != "reconcile_publication":
             self._check_stop(f"before {name}")
         if self._steps >= limits["max_steps"]:
@@ -277,7 +361,9 @@ class JobWorkflow:
                          event_counts=dict(self._ledger.counts),
                          event_latencies=list(self._latencies),
                          deadline_overshoot_s=overshoot,
-                         late_results_discarded=self._late_results, **kw)
+                         late_results_discarded=self._late_results,
+                         slot_wait_s=round(sum(self._slot_waits), 3),
+                         slot_waits=list(self._slot_waits), **kw)
 
     def _finish_stopped(self, s: _Stop) -> JobResult:
         state, reason, detail = s.state, s.reason, s.detail
@@ -298,7 +384,8 @@ class JobWorkflow:
         limits = {**DEFAULT_LIMITS, **inp.limits}
         try:
             await self._wait_for_slot(inp)
-            self._transition(JobState.RUNNING)
+            if not inp.scheduled:          # scheduled jobs leave QUEUED when the first slot is granted
+                self._transition(JobState.RUNNING)
             self._actions.append("call_tool")
             docs = await self._step("fetch_documents", fetch_documents, inp, {}, limits, False)
             await self._gap(inp)

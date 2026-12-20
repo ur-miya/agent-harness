@@ -9,6 +9,7 @@ from harness.workflows.job import JobWorkflow #, ping
 import os
 from harness import metrics_store
 from harness.metrics import start_metrics_server
+from harness.scheduler.dispatcher import DispatcherWorkflow
 
 async def main() -> None:
     configure_logging()
@@ -17,7 +18,7 @@ async def main() -> None:
     client = await Client.connect(TEMPORAL_ADDRESS)
     # worker = Worker(client, task_queue=TASK_QUEUE, workflows=[JobWorkflow], activities=[ping])
     worker = Worker(
-        client, task_queue=TASK_QUEUE, workflows=[JobWorkflow],
+        client, task_queue=TASK_QUEUE, workflows=[JobWorkflow, DispatcherWorkflow],
         activities=[fetch_documents, extract_info, generate_draft, publish_report, reconcile_publication],
     )
     get_logger().info("worker_started", task_queue=TASK_QUEUE)
