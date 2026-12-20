@@ -14,7 +14,8 @@ import pandas as pd
 
 from experiments import part3_analysis as analysis
 from experiments.lib2 import RESULTS, save_markdown, save_rows, stack
-from experiments.part3_workload import STEPS_WITH_LATENCY, Arrival, WorkloadSpec, make_arrivals
+from experiments.part3_workload import (STEPS_WITH_LATENCY, Arrival, WorkloadSpec, make_arrivals,
+                                        parse_arm)
 from harness.config import TASK_QUEUE
 from harness.scheduler.dispatcher import (DISPATCHER_ID, DispatcherConfig, DispatcherWorkflow,
                                           ensure_dispatcher)
@@ -28,7 +29,8 @@ async def wait_dispatcher_ready(client, policy: str, timeout: float = 30.0) -> N
         try:
             st = await handle.query(DispatcherWorkflow.get_stats)
             if st["policy"] == policy and st["generation"] == 0 and st["active"] == st["queued"] == 0:
-                
+                # The API admits jobs from statistics it polls once per second: give it time to
+                # see the new limits, otherwise the first jobs are judged by the previous run.
                 await asyncio.sleep(2.5)
                 return
         except Exception:
@@ -66,7 +68,7 @@ async def sampler(client, tenants, t0, stop: asyncio.Event, out: list, tag: dict
 async def submit(s, spec, arm, seed, a, t0, tag: str) -> dict:
     await asyncio.sleep(max(0.0, t0 + a.at_s - time.time()))
     cls = spec.classes[a.cls]
-    body = {"tenant_id": a.tenant, "idempotency_key": f"p3-{tag}-{arm}-s{seed}-{a.idx}",
+    body = {"tenant_id": a.tenant, "idempotency_key": f"p3-{tag}-{arm.replace('+', '_')}-s{seed}-{a.idx}",
             "deadline_seconds": cls.deadline_s,
             "params": {"scheduled": True, "approval_mode": "never",
                        "sim": {"seed": seed * 1000 + a.idx, "latency_s": cls.latency_s,
@@ -112,12 +114,14 @@ async def collect(s, rec: dict, t0: float) -> dict:
 
 
 async def run_one(s, spec: WorkloadSpec, arm: str, seed: int, args) -> tuple[list, list]:
+    policy, cap = parse_arm(arm)
     cfg = DispatcherConfig(
-        policy=arm, max_active=spec.max_active, max_active_per_tenant=args.tenant_cap or None,
+        policy=policy, max_active=spec.max_active,
+        max_active_per_tenant=cap or args.tenant_cap or None,
         max_queued=args.max_queued, max_queued_per_tenant=args.max_queued_tenant,
         quantum_s=args.quantum, aging_s=30.0)
     await ensure_dispatcher(s.client, cfg, TASK_QUEUE, replace=True)
-    await wait_dispatcher_ready(s.client, arm)
+    await wait_dispatcher_ready(s.client, policy)
     tenants = list(spec.tenants)
     arrivals = make_arrivals(spec, seed)
     t0 = time.time() + 1.0
@@ -189,50 +193,137 @@ async def calibrate(s, spec: WorkloadSpec, args) -> None:
     print("calibration:", json.dumps(result), flush=True)
 
 
+SHARE_CONFIGS = [
+    ("fifo", "fifo", {}),
+    ("fair-equal", "fair", {}),
+    ("fair-weighted", "fair", {"noisy": 1.0, "quiet-b": 2.0, "quiet-c": 4.0}),
+]
+
+
+async def run_shares(s, spec: WorkloadSpec, args, label: str, policy: str, weights: dict) -> tuple:
+    """Closed loop with a fixed number of jobs per tenant: every tenant is always backlogged."""
+    tenants = list(spec.tenants)
+    conc = dict(zip(tenants, (int(x) for x in args.share_concurrency.split(","))))
+    cfg = DispatcherConfig(policy=policy, max_active=spec.max_active, max_active_per_tenant=None,
+                           max_queued=10**5, max_queued_per_tenant=10**5, quantum_s=args.quantum,
+                           weights=weights)
+    await ensure_dispatcher(s.client, cfg, TASK_QUEUE, replace=True)
+    await wait_dispatcher_ready(s.client, policy)
+    cal = dataclasses.replace(spec, classes={
+        n: dataclasses.replace(c, deadline_s=3600) for n, c in spec.classes.items()})
+    counter = itertools.count()
+    t0, duration = time.time(), args.shares_s
+    stop, samples = asyncio.Event(), []
+    watcher = asyncio.create_task(sampler(s.client, tenants, t0, stop, samples,
+                                          {"arm": label, "seed": 0}))
+    finished: list[tuple[str, float, float]] = []
+    failures: list[str] = []
+
+    async def worker(tenant: str, n: int) -> None:
+        rng = random.Random(f"{label}-{tenant}-{n}")
+        while time.time() < t0 + duration:
+            a = Arrival(next(counter), 0.0, "shares", tenant,
+                        rng.choices(list(cal.mix), list(cal.mix.values()))[0])
+            rec = await collect(s, await submit(s, cal, label, 998, a, t0, args.tag), t0)
+            if rec["state"] == "SUCCEEDED":
+                finished.append((tenant, rec["finished_s"], cal.classes[a.cls].work_s))
+            else:
+                failures.append(rec["reject_reason"] or rec["state"])
+
+    await asyncio.gather(*[worker(t, n) for t in tenants for n in range(conc[t])])
+    stop.set()
+    await watcher
+    if failures:
+        raise RuntimeError(f"{len(failures)} jobs did not succeed in {label}: {failures[:5]}")
+    warm = 0.25 * duration
+    granted = analysis.window_shares(pd.DataFrame(samples), tenants, warm, duration)
+    in_window = [(t, w) for t, ft, w in finished if warm <= ft <= duration]
+    work = {t: sum(w for tt, w in in_window if tt == t) for t in tenants}
+    jobs_done = {t: sum(1 for tt, _ in in_window if tt == t) for t in tenants}
+    total_work = sum(work.values()) or 1.0
+    weight_sum = sum(weights.get(t, 1.0) for t in tenants)
+    conc_sum = sum(conc.values())
+    rows = [{"config": label, "policy": policy, "tenant": t, "weight": weights.get(t, 1.0),
+             "concurrency": conc[t],
+             "expected_share": weights.get(t, 1.0) / weight_sum if policy == "fair"
+             else conc[t] / conc_sum,
+             "granted_share": granted[t], "completed_share": work[t] / total_work,
+             "completed_jobs": jobs_done[t]} for t in tenants]
+    return rows, samples
+
+
 async def main(args) -> None:
     args.tag = time.strftime("%m%d%H%M%S")          # keeps idempotency keys unique per invocation
     spec = WorkloadSpec(max_active=args.max_active).scaled(args.scale)
+    warm_spec = WorkloadSpec(max_active=args.max_active).scaled(0.1)
     if args.calibrate:
         async with stack() as s:
-            await run_one(s, WorkloadSpec(max_active=args.max_active).scaled(0.1), "fair", 0, args)
+            await run_one(s, warm_spec, "fair", 0, args)
             await calibrate(s, spec, args)
         return
-    spec = dataclasses.replace(spec, overhead_s=args.overhead_s)
+    if args.shares:
+        meta = {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "window_s": args.shares_s,
+                "max_active": spec.max_active, "quantum_s": args.quantum,
+                "jobs_per_tenant": args.share_concurrency, "tenants": list(spec.tenants),
+                "mix": spec.mix}
+        rows: list[dict] = []
+        async with stack() as s:
+            await run_one(s, warm_spec, "fair", 0, args)
+            for label, policy, weights in SHARE_CONFIGS:
+                config_rows, _ = await run_shares(s, spec, args, label, policy, weights)
+                rows += config_rows
+                save_rows("part3_shares_rows", rows)
+                print(f"{label}: done", flush=True)
+        text = analysis.shares_report(rows, meta)
+        save_markdown("part3_shares_summary", text)
+        print(text, flush=True)
+        return
+    spec = dataclasses.replace(spec.with_deadlines(args.deadline_scale), overhead_s=args.overhead_s)
     seeds = [int(x) for x in args.seeds.split(",")]
     arms = args.arms.split(",")
+    for arm in arms:
+        parse_arm(arm)                                   # fail early on a typo
     meta = {
         "started": time.strftime("%Y-%m-%d %H:%M:%S"), "seeds": seeds, "arms": arms,
-        "scale": args.scale, "max_active": spec.max_active, "max_queued": args.max_queued,
-        "max_queued_per_tenant": args.max_queued_tenant, "tenant_cap": args.tenant_cap or None,
-        "quantum_s": args.quantum, "overhead_s": args.overhead_s, "tenants": spec.tenants, "mix": spec.mix,
-        "temporalio": metadata.version("temporalio"), "python": platform.python_version(),
-        "platform": platform.platform(), "cpus": os.cpu_count(),
+        "scale": args.scale, "deadline_scale": args.deadline_scale, "max_active": spec.max_active,
+        "max_queued": args.max_queued, "max_queued_per_tenant": args.max_queued_tenant,
+        "tenant_cap": args.tenant_cap or None, "quantum_s": args.quantum,
+        "overhead_s": args.overhead_s, "tenants": spec.tenants, "mix": spec.mix,
+        "merged_with": args.merge_with or None, "temporalio": metadata.version("temporalio"),
+        "python": platform.python_version(), "platform": platform.platform(),
+        "cpus": os.cpu_count(),
     }
     job_rows: list[dict] = []
     sample_rows: list[dict] = []
     async with stack() as s:
         # warm-up: the first jobs after start-up are slower (imports, connection pools); discard them
-        await run_one(s, WorkloadSpec(max_active=args.max_active).scaled(0.1), "fair", 0, args)
+        await run_one(s, warm_spec, "fair", 0, args)
         for i, seed in enumerate(seeds):
             for arm in (arms if i % 2 == 0 else arms[::-1]):   # alternate the order between seeds
                 began = time.time()
                 rows, samples = await run_one(s, spec, arm, seed, args)
                 job_rows += rows
                 sample_rows += samples
-                save_rows("part3_load_jobs", job_rows)
-                save_rows("part3_load_samples", sample_rows)
+                save_rows(f"{args.out}_jobs", job_rows)
+                save_rows(f"{args.out}_samples", sample_rows)
                 done = sum(1 for r in rows if r["state"] == "SUCCEEDED")
                 print(f"seed {seed} {arm}: {len(rows)} submitted, {done} succeeded, "
                       f"{sum(1 for r in rows if not r['accepted'])} rejected, "
                       f"{time.time() - began:.0f} s", flush=True)
     jobs, samples = pd.DataFrame(job_rows), pd.DataFrame(sample_rows)
+    for prefix in [p for p in args.merge_with.split(",") if p]:
+        jobs = pd.concat([pd.read_csv(RESULTS / f"{prefix}_jobs.csv"), jobs], ignore_index=True)
+        samples = pd.concat([pd.read_csv(RESULTS / f"{prefix}_samples.csv"), samples],
+                            ignore_index=True)
+    jobs["reject_reason"] = jobs["reject_reason"].fillna("")
     meta["spec"] = dataclasses.asdict(spec)
-    (RESULTS / "part3_load_meta.json").write_text(json.dumps(meta, indent=2, default=str),
-                                                  encoding="utf-8")
+    (RESULTS / f"{args.out}_meta.json").write_text(json.dumps(meta, indent=2, default=str),
+                                                   encoding="utf-8")
     text = analysis.report(jobs, samples, spec, {k: v for k, v in meta.items() if k != "spec"})
-    save_markdown("part3_load_summary", text)
+    save_markdown(f"{args.out}_summary", text)
     print(text, flush=True)
-    print("charts:", analysis.charts(jobs, samples, spec, RESULTS))
+    chart_prefix = "part3" if args.out == "part3_load" else args.out
+    print("charts:", analysis.charts(jobs, samples, spec, RESULTS, prefix=chart_prefix))
 
 
 if __name__ == "__main__":
@@ -251,6 +342,16 @@ if __name__ == "__main__":
                         help="jobs kept in the system during calibration")
     parser.add_argument("--calibration-s", type=float, default=150.0,
                         help="length of the calibration window, seconds")
+    parser.add_argument("--out", default="part3_load", help="prefix of the result files")
+    parser.add_argument("--merge-with", default="",
+                        help="comma-separated prefixes of earlier runs (same workload) to add")
+    parser.add_argument("--deadline-scale", type=float, default=1.0,
+                        help="multiplies the class deadlines (0.5 = twice as strict)")
+    parser.add_argument("--shares", action="store_true",
+                        help="closed-loop experiment: work shares with equal and unequal weights")
+    parser.add_argument("--shares-s", type=float, default=150.0)
+    parser.add_argument("--share-concurrency", default="36,18,12",
+                        help="jobs kept in the system for noisy, quiet-b, quiet-c")
     parser.add_argument("--overhead-s", type=float, default=0.0,
                         help="measured slot overhead per step (from --calibrate), sets the load levels")
     asyncio.run(main(parser.parse_args()))

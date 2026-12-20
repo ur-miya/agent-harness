@@ -1,5 +1,5 @@
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 PUBLISH_COST_S = 0.1          # estimated slot time of publish_report (the publisher is not simulated)
 STEPS_WITH_LATENCY = 3        # fetch_documents, extract_info, generate_draft use sim latency_s
@@ -36,11 +36,18 @@ class WorkloadSpec:
     overhead_s: float = 0.0   # measured extra slot time per step (dispatch and activity hand-over)
 
     def scaled(self, k: float) -> "WorkloadSpec":
+        """Same relative load with all times multiplied by k (for quick smoke runs)."""
         classes = {n: JobClass(n, c.latency_s * k, c.jitter_s * k, max(5, int(c.deadline_s * k)))
                    for n, c in self.classes.items()}
         phases = tuple(Phase(p.name, p.duration_s * k, p.load) for p in self.phases)
         return WorkloadSpec(self.max_active, self.tenants, self.mix, classes, phases,
                             self.overhead_s)         # overhead is a property of the system: not scaled
+
+    def with_deadlines(self, factor: float) -> "WorkloadSpec":
+        """Same workload with every class deadline multiplied by `factor`."""
+        classes = {n: replace(c, deadline_s=max(5, int(c.deadline_s * factor)))
+                   for n, c in self.classes.items()}
+        return replace(self, classes=classes)
 
     @property
     def mean_work_s(self) -> float:
@@ -80,3 +87,12 @@ def make_arrivals(spec: WorkloadSpec, seed: int) -> list[Arrival]:
                                rng.choices(classes, c_weights)[0]))
         start += phase.duration_s
     return out
+
+
+
+def parse_arm(arm: str) -> tuple[str, int | None]:
+    """'fifo', 'fair', 'fair+cap8': the policy and an optional per-tenant concurrency cap."""
+    policy, sep, cap = arm.partition("+cap")
+    if policy not in ("fifo", "fair") or (sep and not cap.isdigit()):
+        raise ValueError(f"unknown arm {arm!r}: use fifo, fair, fifo+cap8, fair+cap8, ...")
+    return policy, (int(cap) if sep else None)

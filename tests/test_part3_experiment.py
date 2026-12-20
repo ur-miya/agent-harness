@@ -2,11 +2,12 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from experiments import part3_analysis as analysis                       # noqa: E402
-from experiments.part3_workload import WorkloadSpec, make_arrivals       # noqa: E402
+from experiments.part3_workload import WorkloadSpec, make_arrivals, parse_arm  # noqa: E402
 
 
 def test_arrivals_are_a_pure_function_of_the_seed():
@@ -75,3 +76,40 @@ def test_analysis_counts_observations_and_shares():
         assert abs(sum(float(v.rstrip("%")) for v in g["granted work share in burst"]) - 100) < 0.5
     text = analysis.report(jobs, samples, spec, {"seeds": "1"})
     assert "FIFO vs FAIR" in text and "| arm |" in text
+
+
+def test_with_deadlines_changes_only_the_deadlines():
+    spec = WorkloadSpec()
+    strict = spec.with_deadlines(0.5)
+    assert strict.classes["short"].deadline_s == 30 and strict.classes["long"].deadline_s == 150
+    assert strict.classes["short"].latency_s == spec.classes["short"].latency_s
+    assert strict.capacity_jobs_per_s == spec.capacity_jobs_per_s
+
+
+def test_arm_names():
+    assert parse_arm("fifo") == ("fifo", None)
+    assert parse_arm("fair+cap8") == ("fair", 8)
+    for bad in ("lifo", "fair+cap", "fair+capx"):
+        with pytest.raises(ValueError):
+            parse_arm(bad)
+
+
+def test_window_shares_use_only_the_window():
+    samples = pd.DataFrame({"t": range(101),
+                            "cost:a": [30.0 * t if t < 50 else 1500.0 + 3.0 * (t - 50) for t in range(101)],
+                            "cost:b": [1.0 * t for t in range(101)]})
+    early = analysis.window_shares(samples, ["a", "b"], 10, 40)     # a: 30/s, b: 1/s
+    late = analysis.window_shares(samples, ["a", "b"], 60, 90)      # a: 3/s,  b: 1/s
+    assert abs(early["a"] - 30 / 31) < 1e-9
+    assert abs(late["a"] - 0.75) < 1e-9
+
+
+def test_shares_report_lists_every_configuration():
+    rows = []
+    for config, shares in (("fifo", (0.55, 0.27, 0.18)), ("fair-weighted", (0.14, 0.29, 0.57))):
+        for tenant, share in zip(("noisy", "quiet-b", "quiet-c"), shares):
+            rows.append({"config": config, "policy": "fair", "tenant": tenant, "weight": 1.0,
+                         "concurrency": 10, "expected_share": 0.3, "granted_share": share,
+                         "completed_share": share, "completed_jobs": 7})
+    text = analysis.shares_report(rows, {"window_s": 150})
+    assert "fifo" in text and "fair-weighted" in text and "Largest deviation" in text

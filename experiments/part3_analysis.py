@@ -141,12 +141,54 @@ def queue_table(samples: pd.DataFrame, spec: WorkloadSpec) -> pd.DataFrame:
                            ).reset_index(drop=True)
 
 
+def losses_by_class_table(jobs: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for (arm, tenant, cls), g in jobs.groupby(["arm", "tenant", "cls"], sort=False):
+        accepted = int(g["accepted"].sum())
+        expired = int((g["state"] == "TIMED_OUT").sum())
+        rows.append({"arm": arm, "tenant": tenant, "class": cls, "submitted": len(g),
+                     "rejected": len(g) - accepted, "expired": expired,
+                     "expired % of accepted": round(100 * expired / accepted, 1) if accepted else 0.0,
+                     "succeeded": int((g["state"] == "SUCCEEDED").sum())})
+    return pd.DataFrame(rows).sort_values(["tenant", "class", "arm"]).reset_index(drop=True)
+
+
+def window_shares(samples: pd.DataFrame, tenants: list[str], start: float, end: float) -> dict:
+    """Share of granted (estimated) work per tenant between two moments of one run."""
+    granted = {t: _cost_at(samples, t, end) - _cost_at(samples, t, start) for t in tenants}
+    total = sum(granted.values()) or 1e-9
+    return {t: v / total for t, v in granted.items()}
+
+
+def shares_report(rows: list[dict], meta: dict) -> str:
+    df = pd.DataFrame(rows)
+    table = pd.DataFrame({
+        "config": df["config"], "tenant": df["tenant"], "weight": df["weight"],
+        "jobs in system": df["concurrency"],
+        "expected share": (100 * df["expected_share"]).round(1).astype(str) + "%",
+        "granted work share": (100 * df["granted_share"]).round(1).astype(str) + "%",
+        "completed work share": (100 * df["completed_share"]).round(1).astype(str) + "%",
+        "completed jobs": df["completed_jobs"]})
+    errors = (df.assign(err=(df["granted_share"] - df["expected_share"]).abs())
+              .groupby("config", sort=False)["err"].max())
+    err = pd.DataFrame({"config": errors.index, "max |granted - expected|, points":
+                        (100 * errors.values).round(1)})
+    return "\n".join([
+        "# Part 3: work shares under saturation (closed loop)\n",
+        "```\n" + "\n".join(f"{k}: {v}" for k, v in meta.items()) + "\n```\n",
+        "Every tenant always has jobs waiting, so the scheduler alone decides who runs. Expected "
+        "share: proportional to the number of jobs in the system for FIFO, proportional to the "
+        "weight for FAIR. Shares are measured over the window after the first quarter of the run.\n",
+        _md(table) + "\n", "## Largest deviation per configuration\n", _md(err) + "\n"])
+
+
 def dispatcher_table(samples: pd.DataFrame) -> pd.DataFrame:
     g = samples.groupby(["arm", "seed"], sort=False)["generation"].max().reset_index()
     return g.rename(columns={"generation": "continue-as-new count"})
 
 
-def charts(jobs: pd.DataFrame, samples: pd.DataFrame, spec: WorkloadSpec, out_dir) -> list[str]:
+def charts(jobs: pd.DataFrame, samples: pd.DataFrame, spec: WorkloadSpec, out_dir,
+           prefix: str = "part3") -> list[str]:
     try:
         import matplotlib
         matplotlib.use("Agg")
@@ -168,7 +210,7 @@ def charts(jobs: pd.DataFrame, samples: pd.DataFrame, spec: WorkloadSpec, out_di
         ax.legend()
     axes[-1].set_xlabel(f"time since start, s (seed {seed}; shaded = burst)")
     fig.tight_layout()
-    p = out_dir / "part3_queue_over_time.png"
+    p = out_dir / f"{prefix}_queue_over_time.png"
     fig.savefig(p, dpi=130)
     plt.close(fig)
     paths.append(str(p))
@@ -187,7 +229,7 @@ def charts(jobs: pd.DataFrame, samples: pd.DataFrame, spec: WorkloadSpec, out_di
     ax.set_ylabel("p95 total slot wait, s")
     ax.legend()
     fig.tight_layout()
-    p = out_dir / "part3_wait_p95.png"
+    p = out_dir / f"{prefix}_wait_p95.png"
     fig.savefig(p, dpi=130)
     plt.close(fig)
     paths.append(str(p))
@@ -202,11 +244,15 @@ def report(jobs: pd.DataFrame, samples: pd.DataFrame, spec: WorkloadSpec, meta: 
         f"Estimated capacity: {spec.capacity_jobs_per_s:.2f} jobs/s at {spec.max_active} slots "
         f"(mean work {spec.mean_work_s:.1f} slot-seconds per job, including a measured overhead of "
         f"{spec.overhead_s:.2f} s per step). Phases: "
-        + ", ".join(f"{p.name} {p.duration_s:g} s at {p.load:g}x capacity" for p in spec.phases) + ".\n",
+        + ", ".join(f"{p.name} {p.duration_s:g} s at {p.load:g}x capacity" for p in spec.phases)
+        + ". Deadlines: " + ", ".join(f"{c.name} {c.deadline_s} s" for c in spec.classes.values())
+        + ".\n",
         "## Outcomes and throughput (mean ± sd over runs)\n", _md(overview_table(ov)) + "\n",
         "## Waiting time for a slot by tenant and class (successful jobs, all runs pooled)\n",
         _md(waits_table(jobs)) + "\n",
         "## Rejections and expired deadlines (sum over runs)\n", _md(losses_table(jobs)) + "\n",
+        "## Expired deadlines by tenant and class (sum over runs)\n",
+        _md(losses_by_class_table(jobs)) + "\n",
         "## Share of processed work during the burst\n", _md(share_table(jobs, samples, spec)) + "\n",
         "## Queue and active steps by phase\n", _md(queue_table(samples, spec)) + "\n",
         "## Dispatcher restarts (continue-as-new) per run\n", _md(dispatcher_table(samples)) + "\n",
