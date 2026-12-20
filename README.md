@@ -18,18 +18,22 @@ Observability: structured JSON logs; Prometheus metrics and Grafana dashboards.
 
 
 ## Setup
-    python -m venv .venv && source .venv/bin/activate # Windows Git Bash: .venv/Scripts/activate
+    python -m venv .venv && source .venv/bin/activate   # Windows Git Bash: .venv/Scripts/activate
     pip install -r requirements.lock.txt
-    cp .env.example .env                               # fill in LLM settings, never commit .env
-    docker compose -f infra/docker-compose.yml up -d # Temporal UI: http://localhost:8080
+    cp .env.example .env                                # fill in LLM settings, never commit .env
+    docker compose -f infra/docker-compose.yml up -d    # Temporal UI: http://localhost:8080
+    # Databases "publisher" and "harness" are created on the first start (infra/postgres/init.sql).
+    # For a volume created before this change, run once: PYTHONPATH=src python scripts/init_dbs.py
+    # Run each of the next three commands in its own terminal:
+    PYTHONPATH=src uvicorn harness.publisher.app:app --port 8001   # publisher (test service)
     PYTHONPATH=src python -m harness.worker
-    PYTHONPATH=src uvicorn harness.api.app:app --port 8000   # API docs: http://localhost:8000/docs
-    pytest -v
+    PYTHONPATH=src uvicorn harness.api.app:app --port 8000         # API docs: http://localhost:8000/docs
+    pytest -v                                           # needs the docker compose services
 
 The full test suite takes about 2 minutes; the worker-restart tests download a local Temporal dev server on first use.
 
 Optional environment variables: `TEMPORAL_ADDRESS` (default `localhost:7233`), `PUBLISHER_URL` (default `http://localhost:8001`), `EVENT_RPC_TIMEOUT_S` (default 10, timeout for delivering an event to a workflow). Scheduler settings (`SCHED_*`) are described in "Scheduling and backpressure".
-For manual runs the publisher is started with `PYTHONPATH=src uvicorn harness.publisher.app:app --port 8001` (add `PUBLISHER_ALLOW_CHAOS=1` only for fault-injection experiments).
+Add `PUBLISHER_ALLOW_CHAOS=1` to the publisher command only for fault-injection experiments.
 
 Database credentials in infra/docker-compose.yml are local-development only.
 The ITMO vLLM endpoint is reachable only from the ITMO network; real-model runs need the

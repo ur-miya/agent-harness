@@ -1,0 +1,2 @@
+CREATE DATABASE publisher;
+CREATE DATABASE harness;
