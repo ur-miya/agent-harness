@@ -26,11 +26,13 @@ Observability: structured JSON logs; Prometheus metrics and Grafana dashboards.
     PYTHONPATH=src uvicorn harness.api.app:app --port 8000   # API docs: http://localhost:8000/docs
     pytest -v
 
+The full test suite takes about 2 minutes; the worker-restart tests download a local Temporal dev server on first use.
+
 Optional environment variables: `TEMPORAL_ADDRESS` (default `localhost:7233`), `PUBLISHER_URL` (default `http://localhost:8001`), `EVENT_RPC_TIMEOUT_S` (default 10, timeout for delivering an event to a workflow). Scheduler settings (`SCHED_*`) are described in "Scheduling and backpressure".
 For manual runs the publisher is started with `PYTHONPATH=src uvicorn harness.publisher.app:app --port 8001` (add `PUBLISHER_ALLOW_CHAOS=1` only for fault-injection experiments).
 
 Database credentials in infra/docker-compose.yml are local-development only.
-The university vLLM endpoint is reachable only from the ITMO network; real-model runs need the
+The ITMO vLLM endpoint is reachable only from the ITMO network; real-model runs need the
 LLM settings in `.env`. Simulator runs need no network access.
 
 
@@ -133,7 +135,9 @@ Metrics (API, `:8000/metrics`): `harness_sched_queue_length`, `harness_sched_que
 Automated checks: `tests/test_scheduler_core.py` (policies, limits, aging, admission, leases, snapshot), `tests/test_dispatcher.py` (global and per-tenant concurrency limits, approval waits without a slot, deadline and cancel while queued, quiet tenant finishes earlier under FAIR, admission and statistics queries, continue-as-new with queue and slots; runs against a local Temporal dev server), `tests/test_scheduling_api.py` (admission gate: accept, 429, 503, cached and stale statistics; queue metrics; configuration from the environment), `tests/test_part3_experiment.py` (workload generator, analysis), `tests/test_dashboard.py` (valid dashboard JSON, every metric it uses is exported).
 
 ## Documentation
+- Report (environment, results of Parts 1-3, answers to the required questions, reproduction): docs/report.md
 - State model, events and race-resolution rule: docs/state-model.md
+- Map from guarantees to automated tests: docs/tests.md
 - Dashboard screenshots and charts used in the Part 3 report: docs/figures/
 
 
@@ -211,17 +215,16 @@ Stop manually started workers and publishers before running them (the scripts st
     PYTHONPATH=src python -m experiments.part1_random         # random errors, 3 seeds x 20 jobs
     PYTHONPATH=src python -m experiments.part1_real_kill        # worker kill on the real LLM (ITMO network)
 
-Scenarios: control runs, worker kill between steps and during an LLM call (short and long downtime), lost acknowledgment (1, 2, 4, 5 attempts), transient errors that recover, retries exhausted, permanent error, publisher outage, reconciliation unavailable.
+Scenarios: control runs, worker kill between steps and during an LLM call (short and long downtime), lost acknowledgment (1, 2, 4, 5 attempts), transient errors that recover, retries exhausted, permanent error, publisher outage, reconciliation unavailable. The worker-kill scenarios are part of `part1_series`; `python -m experiments.part1_kill` runs only them (a few minutes). `python -m experiments.part2_timeline JOB_ID` prints the event history of a job (see the report, Part 1, section 4).
 
 Results are written to `experiments/results/`: `part1_summary.md`, `part1_runs.csv`, `part1_recovery.png`, `part1_random_summary.md`, `part1_random_runs.csv`, `part1_real_kill_summary.md`, `part1_real_kill_runs.csv`. Process logs go to `experiments/results/logs/` and are not committed.
 
 Key findings (14 scenarios x 9 runs = 126 runs):
 - No duplicate logical publication in any run.
-- Worker killed during an LLM call: one repeated LLM call; recovery 10.35 s with a short
-  downtime and 0.07 s with a long one (determined by the heartbeat timeout).
+- Worker killed during an LLM call: one repeated LLM call; recovery 10.35 s with a short downtime and 0.07 s with a long one (determined by the heartbeat timeout).
+- Worker killed between steps: no repeated work; the 4 s recovery is explained by the 10 s sticky-queue timeout of the workflow task that was addressed to the killed worker (event history in `experiments/results/part1_kill_between_steps_timeline.txt`).
 - Reconciliation turns a false failure after a lost acknowledgment into a success (9/9 runs).
-- Random errors at rate 0.5: 48/60 jobs succeeded (0.800, 95 % CI [0.682, 0.882]) vs. 0.798
-  predicted; same seeds reproduce identical outcomes.
+- Random errors at rate 0.5: 48/60 jobs succeeded (0.800, 95 % CI [0.682, 0.882]) vs. 0.798 predicted; same seeds reproduce identical outcomes.
 
 ## Experiments (Part 2: events, deadlines, cancellation)
 Start the infrastructure with `docker compose -f infra/docker-compose.yml up -d`. The scripts start their own API, worker and publisher, so ports 8000, 8001 and 9100 must be free. Raw rows and summary tables are written to `experiments/results/part2_*.csv` and `part2_*_summary.md`.
@@ -237,12 +240,13 @@ Start the infrastructure with `docker compose -f infra/docker-compose.yml up -d`
 ## Experiments (Part 3: backpressure and fair scheduling)
 The scripts start their own API, worker and publisher (ports 8000, 8001 and 9100 must be free) and replace the dispatcher with their own configuration. All load goes through the HTTP API with the simulator; raw rows, samples and summaries are written to `experiments/results/part3_*`. To watch a run, open the Grafana dashboard "Harness: scheduler and backpressure" (Prometheus and Grafana from `docker compose`). Workload: 16 slots, three tenants (60 / 25 / 15 % of arrivals), short jobs (steps of about 1 s) and long jobs (steps of about 10 s), three phases (steady, burst at 2x capacity, recovery), identical arrival streams for both policies, seeds recorded.
 
-    PYTHONPATH=src python -m experiments.part3_load --calibrate                  # capacity and per-step overhead
-    PYTHONPATH=src python -m experiments.part3_load --overhead-s 0.5             # FIFO vs FAIR, seeds 101-103
-    PYTHONPATH=src python -m experiments.part3_load --shares                     # work shares, equal and unequal weights
-    PYTHONPATH=src python -m experiments.part3_restart                           # worker kill with a non-empty queue
-
-The runs for the per-tenant cap, stricter deadlines and two additional seeds (104, 105; 5 runs per policy in total) use the same script with `--arms`, `--deadline-scale`, `--seeds` and `--out`; the exact commands are in the Part 3 report.
+    PYTHONPATH=src python -m experiments.part3_load --calibrate                          # capacity and per-step overhead
+    PYTHONPATH=src python -m experiments.part3_load --overhead-s 0.5 --seeds 101,102,103   # FIFO vs FAIR
+    PYTHONPATH=src python -m experiments.part3_load --overhead-s 0.5 --seeds 104,105 --out part3_seeds45 --merge-with part3_load   # two more seeds, 5 runs per policy
+    PYTHONPATH=src python -m experiments.part3_load --overhead-s 0.5 --seeds 101,102,103 --arms fifo+cap8,fair+cap8 --out part3_cap --merge-with part3_load   # per-tenant cap of 8 slots
+    PYTHONPATH=src python -m experiments.part3_load --overhead-s 0.5 --seeds 101,102,103 --deadline-scale 0.5 --out part3_deadline   # deadlines 30 s and 150 s
+    PYTHONPATH=src python -m experiments.part3_load --shares                              # work shares, equal and unequal weights
+    PYTHONPATH=src python -m experiments.part3_restart                                   # worker kill with a non-empty queue
 
 Key findings (5 runs per policy, 16 slots):
 - FAIR lowered the p95 waiting time of the lightest tenant from 43.3 s to 9.3 s (short jobs, n = 89) and from 34.6 s to 10.9 s (long jobs, n = 44) at the same throughput (170.0 vs 166.8 completed jobs per run). For the other tenants the differences are within the spread between runs.
@@ -253,9 +257,14 @@ Key findings (5 runs per policy, 16 slots):
 
 
 ## Logging
-JSON lines with correlation fields job_id, tenant_id, step, attempt, event_id.
+All processes write JSON lines to stdout (structlog); the standard-library loggers used by Temporal workflows and activities go through the same formatter.
+- Activity logs (`step_started`, `step_succeeded`, `step_failed`): `job_id`, `tenant_id`, `step`, `attempt`, duration, error type.
+- API logs (`job_created`, `job_create_duplicate`, `event_delivered`, `event_late`): `job_id`, `tenant_id` or `event_id`.
+- Workflow logs (`state_transition`, `event_handled`, `approval_requested`, `event_applied`): `job_id` (and `event_id` in `event_handled`) in the message; the `temporal_workflow` field holds `workflow_id` (equal to `job_id`), `run_id` and `workflow_type`. Temporal does not write workflow logs during replay.
+Experiment runs keep the process logs in `experiments/results/logs/` (not committed). To follow one job: `grep JOB_ID experiments/results/logs/worker-*.log`.
 
 
 ## Repository layout
-src/harness (api, workflows, activities, publisher, sim, scheduler, events.py, agent_policy.py),
-tests, scripts, experiments (scenarios and results), infra (docker compose, Prometheus, Grafana dashboards), docs (state model, figures), report
+src/harness (api, workflows, activities, publisher, sim, scheduler, events.py, agent_policy.py, logging_setup.py, metrics.py),
+tests (unit and integration tests; map to guarantees in docs/tests.md), scripts (LLM connectivity checks, database init, attempt log viewer),
+experiments (scenarios and results), infra (docker compose, Prometheus, Grafana dashboards), docs (report, state model, test map, figures)
