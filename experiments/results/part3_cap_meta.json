@@ -1,0 +1,78 @@
+{
+  "started": "2026-12-20 15:46:36",
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "arms": [
+    "fifo+cap8",
+    "fair+cap8"
+  ],
+  "scale": 1.0,
+  "deadline_scale": 1.0,
+  "max_active": 16,
+  "max_queued": 60,
+  "max_queued_per_tenant": 20,
+  "tenant_cap": null,
+  "quantum_s": 5.0,
+  "overhead_s": 0.5,
+  "tenants": {
+    "noisy": 0.6,
+    "quiet-b": 0.25,
+    "quiet-c": 0.15
+  },
+  "mix": {
+    "short": 0.7,
+    "long": 0.3
+  },
+  "merged_with": "part3_load",
+  "temporalio": "1.38.0",
+  "python": "3.13.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": 8,
+  "spec": {
+    "max_active": 16,
+    "tenants": {
+      "noisy": 0.6,
+      "quiet-b": 0.25,
+      "quiet-c": 0.15
+    },
+    "mix": {
+      "short": 0.7,
+      "long": 0.3
+    },
+    "classes": {
+      "short": {
+        "name": "short",
+        "latency_s": 1.0,
+        "jitter_s": 0.2,
+        "deadline_s": 60
+      },
+      "long": {
+        "name": "long",
+        "latency_s": 10.0,
+        "jitter_s": 2.0,
+        "deadline_s": 300
+      }
+    },
+    "phases": [
+      {
+        "name": "steady",
+        "duration_s": 60.0,
+        "load": 0.5
+      },
+      {
+        "name": "burst",
+        "duration_s": 40.0,
+        "load": 2.0
+      },
+      {
+        "name": "recovery",
+        "duration_s": 120.0,
+        "load": 0.5
+      }
+    ],
+    "overhead_s": 0.5
+  }
+}
