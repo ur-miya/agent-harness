@@ -169,3 +169,19 @@ async def test_invalid_approval_mode_is_rejected_at_creation():
                 "params": {"approval_mode": "sometimes"}}
         r = await http.post("/jobs", json=body)
     assert r.status_code == 422
+
+async def test_repeated_create_with_same_key_returns_the_same_job():
+    async with api() as http:
+        body = {"tenant_id": "t1", "idempotency_key": "same-key-1",
+                "deadline_seconds": 3600, "params": {"approval_mode": "always"}}
+        r1 = await http.post("/jobs", json=body)
+        r2 = await http.post("/jobs", json=body)
+        assert r1.status_code == 201, r1.text
+        assert r2.status_code in (200, 201), r2.text
+        assert r1.json()["job_id"] == r2.json()["job_id"]
+
+        other = dict(body, tenant_id="t2")
+        r3 = await http.post("/jobs", json=other)
+        assert r3.json()["job_id"] != r1.json()["job_id"]
+
+        await http.post(f"/jobs/{r1.json()['job_id']}/cancel", json={})

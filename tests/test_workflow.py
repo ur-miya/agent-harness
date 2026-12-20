@@ -8,6 +8,9 @@ from harness.activities.steps import StepInput
 from harness.errors import PermanentError, TransientError
 from harness.workflows.job import JobInput, JobWorkflow
 
+import pytest
+from temporalio.worker import Replayer
+
 USAGE = {"prompt_tokens": 10, "completion_tokens": 5, "latency_s": 0.0, "simulated": True}
 
 def build_mocks(calls: dict, failures: dict):
@@ -71,3 +74,18 @@ async def test_step_limit_stops_the_job():
     res, calls = await run_job(limits={"max_steps": 2})
     assert res.state == "FAILED" and res.reason == "step_limit_exceeded"
     assert "generate_draft" not in calls
+
+@pytest.mark.parametrize("failures", [{}, {"extract_info": PermanentError}])
+async def test_recorded_history_replays_without_nondeterminism(failures):
+    calls: dict = {}
+    async with await WorkflowEnvironment.start_time_skipping() as env:
+        async with Worker(env.client, task_queue="t", workflows=[JobWorkflow],
+                          activities=build_mocks(calls, failures)):
+            handle = await env.client.start_workflow(
+                JobWorkflow.run,
+                JobInput(job_id="j1", tenant_id="t1", limits={}),
+                id=f"replay-{uuid.uuid4()}", task_queue="t",
+            )
+            await handle.result()
+            history = await handle.fetch_history()
+    await Replayer(workflows=[JobWorkflow]).replay_workflow(history)
