@@ -49,6 +49,7 @@ services:
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - grafanadata:/var/lib/grafana
+      - ./grafana/dashboards:/var/lib/harness-dashboards:ro
     ports: ["3000:3000"]
 
 volumes:
