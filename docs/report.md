@@ -89,6 +89,7 @@ Attempt counts and recovery times match the simulator. The tokens reported by th
 ## 6. Retries, reconciliation and what may be repeated
 
 - Transient errors are retried with bounded exponential backoff; permanent errors are not retried (`permanent_error`: 2 attempts in total, 0.96 s).
+- Publish retries use exponential backoff: the measured gaps between consecutive attempts were 1.5, 2.5, 4.5 and 8.5 s (nominally 1, 2, 4 and 8 s plus about 0.5 s of per-attempt overhead; `part1_ack_retries`).
 - Lost acknowledgment: the repeated publish request carries the same idempotency key, so the publisher returns the existing publication (`lost_ack_1/2/4`: 1 logical publication for 2/3/5 requests).
 - After the publish retry budget is exhausted the workflow asks the publisher for the key (`reconcile_publication`). A found publication turns a false failure into success (`lost_ack_5`, 9/9); a confirmed absence gives `retries_exhausted` (`publish_outage`); an unreachable lookup gives `publication_outcome_unknown` (`reconcile_unavailable`), where a publication exists (1 logical publication) but the job honestly reports that the outcome could not be verified.
 - Random faults with a per-attempt error rate of 0.5: 48 of 60 jobs succeeded (0.800, Wilson 95% CI [0.682, 0.882]) against a theoretical 0.798; 6.77 mean attempts against 6.90 predicted; two runs with the same seeds produced identical outcomes.
