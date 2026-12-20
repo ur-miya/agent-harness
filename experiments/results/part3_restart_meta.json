@@ -1,0 +1,14 @@
+{
+  "args": {
+    "seeds": "301,302,303",
+    "jobs": 30,
+    "latency": 1.5,
+    "max_active": 4,
+    "min_queued": 10,
+    "down_s": 8.0,
+    "out": "part3_restart"
+  },
+  "python": "3.13.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "started_at": "2026-12-20 18:02:03"
+}

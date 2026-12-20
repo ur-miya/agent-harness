@@ -1,0 +1,7 @@
+arm,seed,jobs,succeeded,not_succeeded,logical_publications,duplicate_publications,interrupted_attempts,repeated_llm_calls,repeated_tool_calls,repeated_publish_calls,makespan_s,pre_kill_queued,pre_kill_active,down_s,first_attempt_after_ready_s,first_grant_after_ready_s,limit_violations,max_active_seen,leases_expired,dispatcher_generation,final_active,final_queued
+control,301,30,30,[],30,0,0,0,0,0,47.2,,,,,,0,4,0,0,0,0
+kill,301,30,30,[],30,0,4,0,4,0,64.2,26.0,4.0,8.0,4.64,0.0,0,4,0,0,0,0
+control,302,30,30,[],30,0,0,0,0,0,46.1,,,,,,0,4,0,0,0,0
+kill,302,30,30,[],30,0,1,0,1,0,59.1,26.0,4.0,8.0,0.3,0.0,0,4,0,0,0,0
+control,303,30,30,[],30,0,0,0,0,0,46.4,,,,,,0,4,0,0,0,0
+kill,303,30,30,[],30,0,4,0,4,0,63.9,26.0,4.0,8.0,4.83,6.8,0,4,0,0,0,0

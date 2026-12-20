@@ -10,6 +10,7 @@
 | deadline_at | timestamp | created_at + deadline_seconds; covers queue time and waiting for approval |
 | priority | int 0..2 | Default 1; used only with aging (starvation protection) |
 | limits | object | max_steps, max_llm_calls, max_total_tokens (documented defaults below) |
+| scheduled | bool | Default false; true: every step takes an execution slot from the dispatcher (see Scheduling) |
 
 ## States
 QUEUED, RUNNING, WAITING_EVENT (non-terminal);
@@ -18,7 +19,7 @@ SUCCEEDED, FAILED, CANCELLED, TIMED_OUT (terminal).
 ## Allowed transitions
 | From | To | Trigger |
 |---|---|---|
-| QUEUED | RUNNING | Scheduler grants an execution slot |
+| QUEUED | RUNNING | Scheduler grants an execution slot (scheduled jobs: the first slot from the dispatcher; other jobs start at once unless `hold_in_queue`) |
 | QUEUED | CANCELLED | Cancel request |
 | QUEUED | TIMED_OUT | Deadline passes while queued |
 | RUNNING | WAITING_EVENT | Agent decides to request approval |
@@ -66,6 +67,7 @@ FAILED with reason `step_limit_exceeded`, `llm_call_limit_exceeded` or `token_bu
 | invalid_agent_action | The agent returned an invalid or missing action |
 | step_limit_exceeded, llm_call_limit_exceeded, token_budget_exceeded | A resource bound was exceeded |
 | revision_limit_exceeded | The reviewer rejected the draft more times than max_revisions allows |
+| dispatcher_unavailable | A scheduled job could not send a slot request to the dispatcher |
 | deadline_exceeded | The deadline passed; used as the reason of the TIMED_OUT state (not FAILED) |
 | cancel_requested | reason of the CANCELLED state |
 
@@ -89,7 +91,8 @@ The number of revisions is bounded by max_revisions (default 2) in addition to t
 Workflow state and step results live in Temporal event history (PostgreSQL).
 Publications are stored in the publisher service table keyed by idempotency key.
 A publication can be looked up by its idempotency key (GET /publications/by-key/{idempotency_key}); this is the source of truth for reconciliation.
-hold_in_queue keeps the job in QUEUED until the grant_slot signal (used by the dispatcher in Part 3)
+hold_in_queue keeps the job in QUEUED until the grant_slot signal.
+The scheduling state (queue, active slots, fairness credits) lives in the history of the dispatcher workflow (see Scheduling).
 
 ## Event format
 { "event_id": "string, unique per event", "job_id": "...",
@@ -159,3 +162,23 @@ max_revisions=2
   is bounded by the duration of that step; it is reported as `deadline_overshoot_s`.
 - A publication that has already started wins over the deadline (the deadline is only checked before a step starts). Reconciliation of an uncertain publication is never blocked by the deadline.
 - If the deadline and an approval are ready in the same workflow task, the deadline wins.
+
+## Scheduling (Part 3)
+Jobs with `params.scheduled = true` take an execution slot from the dispatcher (a singleton workflow with
+the id `dispatcher`) for every step except `reconcile_publication`. No state is added; the rules below
+apply to the states above.
+- A job stays QUEUED until the dispatcher grants its first slot, then becomes RUNNING. Between steps it
+  stays RUNNING while it waits for the next slot, and the time spent waiting is reported in `slot_waits`.
+- The slot is requested before a step and released after it, including all retries of the step. WAITING_EVENT
+  holds no slot, so a job that waits for approval never occupies execution capacity.
+- A cancel or a deadline that arrives while a job waits for a slot ends the wait immediately; the request
+  leaves the queue and the usual priority applies (cancel > deadline > approval > step result).
+- A slot that is never released (for example, the job workflow is terminated) is reclaimed when its lease
+  expires; the lease is derived from the timeouts and attempts of the step.
+- Admission is checked before the job is created. If the queue bound is reached, the API answers 429 and
+  no job exists, so there is no state to report; if the dispatcher cannot be queried the answer is 503, also
+  without a job. A job that cannot send its slot request to the dispatcher fails with
+  `dispatcher_unavailable`.
+- Dispatcher state (queue, active slots, fairness credits) is part of the history of the dispatcher workflow
+  and is handed over by continue-as-new. It survives worker restarts; terminating the dispatcher workflow
+  loses the queue, and the waiting jobs end at their deadlines.
