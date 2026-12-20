@@ -1,0 +1,72 @@
+{
+  "started": "2026-12-20 13:26:46",
+  "seeds": [
+    101
+  ],
+  "arms": [
+    "fifo",
+    "fair"
+  ],
+  "scale": 0.25,
+  "max_active": 16,
+  "max_queued": 60,
+  "max_queued_per_tenant": 20,
+  "tenant_cap": null,
+  "quantum_s": 5.0,
+  "tenants": {
+    "noisy": 0.6,
+    "quiet-b": 0.25,
+    "quiet-c": 0.15
+  },
+  "mix": {
+    "short": 0.7,
+    "long": 0.3
+  },
+  "temporalio": "1.38.0",
+  "python": "3.13.14",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": 8,
+  "spec": {
+    "max_active": 16,
+    "tenants": {
+      "noisy": 0.6,
+      "quiet-b": 0.25,
+      "quiet-c": 0.15
+    },
+    "mix": {
+      "short": 0.7,
+      "long": 0.3
+    },
+    "classes": {
+      "short": {
+        "name": "short",
+        "latency_s": 0.25,
+        "jitter_s": 0.05,
+        "deadline_s": 15
+      },
+      "long": {
+        "name": "long",
+        "latency_s": 2.5,
+        "jitter_s": 0.5,
+        "deadline_s": 75
+      }
+    },
+    "phases": [
+      {
+        "name": "steady",
+        "duration_s": 15.0,
+        "load": 0.5
+      },
+      {
+        "name": "burst",
+        "duration_s": 10.0,
+        "load": 2.0
+      },
+      {
+        "name": "recovery",
+        "duration_s": 30.0,
+        "load": 0.5
+      }
+    ]
+  }
+}

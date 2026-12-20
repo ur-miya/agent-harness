@@ -1,0 +1,10 @@
+{
+  "jobs_in_window": 117,
+  "window_s": 112.5,
+  "capacity_jobs_per_s": 1.04,
+  "slot_seconds_per_job": 15.38,
+  "nominal_work_s": 13.3,
+  "overhead_per_step_s": 0.521,
+  "concurrency": 48,
+  "scale": 1.0
+}
