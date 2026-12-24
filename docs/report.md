@@ -1,13 +1,13 @@
 # Long-running agent harness on Temporal: report
 
-An event-driven harness for long-running LLM agent jobs (report preparation from a document collection) built on Temporal (Python SDK) and PostgreSQL. This report covers Part 1 (restart, retries, idempotent side effects), Part 2 (events, deadlines, cancellation, races), Part 3 (backpressure and fair scheduling), the answers to the required questions and the reproduction commands.
+An event-driven harness for long-running LLM agent jobs: report preparation from a document collection - built on Temporal (Python SDK) and PostgreSQL. This report covers Part 1 (restart, retries, idempotent side effects), Part 2 (events, deadlines, cancellation, races), Part 3 (backpressure and fair scheduling), the answers to the required questions and the reproduction commands.
 
 ## Contents
 
 1. Part 1. Fault tolerance
 2. Part 2. Event-driven job lifecycle
 3. Part 3. Backpressure and fair scheduling
-4. Answers to the required questions
+4. Answers to the questions
 5. Reproduction
 6. Cross-cutting limitations
 
@@ -15,7 +15,7 @@ An event-driven harness for long-running LLM agent jobs (report preparation from
 
 - Windows 11 laptop, 8 CPU, no GPU, one worker process; Python 3.13.14, temporalio 1.38.0, Temporal server 1.29.3, PostgreSQL 16, Prometheus v3.17.0, Grafana 13.4.0. Dependencies are pinned in `requirements.lock.txt`; delivery, retry and timeout settings are in the README section "Delivery, retries and failure handling".
 - Real-model and simulated results are reported separately: the deterministic simulator is used for failure scenarios and load experiments; real-model runs (ITMO vLLM server serving qwen3.8-27b, accessed through its OpenAI-compatible API) are in Part 1 section 5 and Part 2 section 3.6.
-- Raw measurements are in `experiments/results/` (CSV, JSON, summaries, charts); random seeds are recorded in the result files. The map from guarantees to automated tests is in `docs/tests.md`.
+- Raw measurements are in `experiments/results/` (csv, json, summaries, charts); random seeds are recorded in the result files. The map from guarantees to automated tests is in `docs/tests.md`.
 
 # Part 1. Fault tolerance: restart, retries, idempotent publication
 

@@ -1,4 +1,4 @@
-# Long-running agent harness (Temporal)
+# Long-running agent harness on Temporal
 
 
 An event-driven harness for long-running LLM agent jobs: durable state, recovery, external events, deadlines, cancellation, backpressure and fair scheduling.
@@ -7,13 +7,20 @@ The agent prepares a report from a collection of documents.
 
 ## Stack choice
 Temporal (Python SDK) + PostgreSQL. Reasons:
-- Durable state and recovery come from Temporal's event history, so the application code focuses on the lifecycle, idempotency and scheduling rules the assignment asks for.
+- Durable state and recovery come from Temporal's event history, so the application code focuses on the lifecycle, idempotency and scheduling rules.
 - LLM and tool calls run in Activities; orchestration is a deterministic Workflow.
-- Updates carry external events (the API gets an explicit outcome per event), and durable timers (`wait_condition` with a timeout) implement deadlines. Application-level guarantees (implemented in this repo): publication idempotency and reconciliation, event deduplication, the race-resolution rule, per-tenant fair scheduling and admission control.
+- Updates carry external events (the API gets an explicit outcome per event), and durable timers (`wait_condition` with a timeout) implement deadlines. Application-level guarantees: publication idempotency and reconciliation, event deduplication, the race-resolution rule, per-tenant fair scheduling and admission control.
 
 
 ## Architecture
-client -> FastAPI (admission gate) -> Temporal Server (PostgreSQL) -> worker (job workflows, dispatcher workflow, activities) -> vLLM (real runs) / simulators (experiments) -> publisher service (idempotent side effect)
+
+- client
+- FastAPI (admission gate)
+- Temporal Server (PostgreSQL)
+- worker (job workflows, dispatcher workflow, activities)
+- vLLM (real runs) / simulators (experiments)
+- publisher service (idempotent side effect)
+
 Observability: structured JSON logs; Prometheus metrics and Grafana dashboards.
 
 
@@ -30,27 +37,26 @@ Observability: structured JSON logs; Prometheus metrics and Grafana dashboards.
     PYTHONPATH=src uvicorn harness.api.app:app --port 8000         # API docs: http://localhost:8000/docs
     pytest -v                                           # needs the docker compose services
 
-The full test suite takes about 2 minutes; the worker-restart tests download a local Temporal dev server on first use.
+The worker-restart tests download a local Temporal dev server on first use. The full test suite takes about 2 minutes.
 
-Optional environment variables: `TEMPORAL_ADDRESS` (default `localhost:7233`), `PUBLISHER_URL` (default `http://localhost:8001`), `EVENT_RPC_TIMEOUT_S` (default 10, timeout for delivering an event to a workflow). Scheduler settings (`SCHED_*`) are described in "Scheduling and backpressure".
-Add `PUBLISHER_ALLOW_CHAOS=1` to the publisher command only for fault-injection experiments.
+Optional environment variables: `TEMPORAL_ADDRESS` (default `localhost:7233`), `PUBLISHER_URL` (default `http://localhost:8001`), `EVENT_RPC_TIMEOUT_S` (default 10, timeout for delivering an event to a workflow). Scheduler settings (`SCHED_*`) are described in "Scheduling and backpressure". `PUBLISHER_ALLOW_CHAOS=1` is added to the publisher command only for fault-injection experiments.
 
 Database credentials in infra/docker-compose.yml are local-development only.
-The ITMO vLLM endpoint is reachable only from the ITMO network; real-model runs need the
+Real-model runs need the
 LLM settings in `.env`. Simulator runs need no network access.
 
 
 ## API
-| Operation | Endpoint | Status |
-|---|---|---|
-| Create job (idempotent) | POST /jobs | implemented |
-| Get status | GET /jobs/{job_id} | implemented |
-| Submit event | POST /jobs/{job_id}/events | implemented |
-| Cancel | POST /jobs/{job_id}/cancel | implemented |
+| Operation | Endpoint |
+|---|---|
+| Create job (idempotent) | POST /jobs |
+| Get status | GET /jobs/{job_id} | 
+| Submit event | POST /jobs/{job_id}/events | 
+| Cancel | POST /jobs/{job_id}/cancel |
 
 `job_id` is derived from (tenant_id, idempotency_key), so a repeated create request returns the existing job. Limit: Temporal keeps closed workflows for the namespace retention period (24 hours in the default namespace), so duplicate protection by this mechanism holds within it.
 
-Job creation parameters (`params`): `mode` (`sim` | `real`), `sim` (fault injection, see below), `approval_mode` (`never` default | `always` | `auto`), `hold_in_queue` (boolean, keeps the job in QUEUED until the dispatcher grants a slot), `scheduled` (boolean, default false; every step takes an execution slot from the dispatcher, see "Scheduling and backpressure"). Other fields: `priority` (0..2, default 1), `deadline_seconds` (default 900), `limits` (`max_steps` 8, `max_llm_calls` 4, `max_total_tokens` 20000, `max_revisions` 2). When the queue bound is reached, creating a scheduled job is answered with HTTP 429 (`detail.reason`, `detail.retry_after_s` and a `Retry-After` header); if the dispatcher cannot be queried, with 503 `scheduler unavailable` (also with `Retry-After`). Neither answer creates a job, and a repeated request for a job that already exists returns that job.
+Job creation parameters (`params`): `mode` (`sim` | `real`), `sim` (fault injection below), `approval_mode` (`never` default | `always` | `auto`), `hold_in_queue` (boolean, keeps the job in QUEUED until the dispatcher grants a slot), `scheduled` (boolean, default false; every step takes an execution slot from the dispatcher, see "Scheduling and backpressure"). Other fields: `priority` (0..2, default 1), `deadline_seconds` (default 900), `limits` (`max_steps` 8, `max_llm_calls` 4, `max_total_tokens` 20000, `max_revisions` 2). When the queue bound is reached, creating a scheduled job is answered with HTTP 429 (`detail.reason`, `detail.retry_after_s` and a `Retry-After` header); if the dispatcher cannot be queried, with 503 `scheduler unavailable` (also with `Retry-After`). Neither answer creates a job, and a repeated request for a job that already exists returns that job.
 
 `GET /jobs/{job_id}` returns the status and, while the job waits for approval, `approval_id`. For a finished job it also returns `reason`, `detail`, `revisions`, `event_counts`, `event_latencies`, `deadline_overshoot_s`, `cancel_effect`, `late_results_discarded` and, for scheduled jobs, `slot_wait_s` and `slot_waits` (time spent waiting for each slot).
 
